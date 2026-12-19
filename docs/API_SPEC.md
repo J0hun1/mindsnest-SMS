@@ -1,6 +1,6 @@
 # API Specification — Mind's Nest SMS
 
-**Base URL (Production):** `https://portal.mindsnestdavao.com/api/v1`
+**Base URL (Production):** `https://portal.mnrcdavao.com/api/v1`
 **Base URL (Local Dev):** `http://localhost:8001/api/v1`
 **Format:** JSON (`application/json`), except receipt uploads (`multipart/form-data`) and roster exports (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` / `text/csv`).
 **Money Convention:** All request and response monetary fields are integers suffixed with `_centavos` (`₱1,000.00 = 100000`).
@@ -12,7 +12,7 @@
 
 ### Authentication Headers & Cookies
 - **Access Token:** `Authorization: Bearer <15m_jwt>`
-- **Refresh Cookie:** `mnrc_refresh_token` (`HttpOnly; Secure; SameSite=Lax; Domain=.mindsnestdavao.com; Path=/`)
+- **Refresh Cookie:** `mnrc_refresh_token` (`HttpOnly; Secure; SameSite=Lax; Domain=.mnrcdavao.com; Path=/`)
 
 ### Standard Error Envelope
 ```json
@@ -58,7 +58,7 @@
 | Method | Path | Auth | Description |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/auth/google/start` | Public | Generates PKCE `code_verifier`, `state`, `nonce` in `sms.oauth_states` and redirects (`302`) to Google OAuth (`scopes: openid email profile`). Accepts optional `?redirect_to=/dashboard`. |
-| `GET` | `/auth/google/callback` | Public | Verifies `state`, exchanges code with Google PKCE, validates ID token `nonce` & `sub`, upserts `sms.users` keyed by immutable `google_sub`, sets `mnrc_refresh_token` cookie (`Domain=.mindsnestdavao.com`), redirects to frontend callback route. |
+| `GET` | `/auth/google/callback` | Public | Verifies `state`, exchanges code with Google PKCE, validates ID token `nonce` & `sub`, upserts `sms.users` keyed by immutable `google_sub`, sets `mnrc_refresh_token` cookie (`Domain=.mnrcdavao.com`), redirects to frontend callback route. |
 | `POST` | `/auth/login` | Public | Staff/Admin (and Synapse B2B) email + Argon2id password login. Sets refresh cookie and returns `{ access_token, expires_in, user }`. Rate-limited. |
 | `POST` | `/auth/refresh` | Refresh Cookie | Rotates opaque refresh token inside `token_family_id`. On reuse of a revoked token, revokes entire family and returns `401`. Returns `{ access_token, expires_in, user }`. |
 | `POST` | `/auth/logout` | Refresh Cookie / Bearer | Revokes current refresh token family and clears `mnrc_refresh_token` cookie. Returns `204`. |
@@ -106,7 +106,8 @@ All `/student/*` endpoints require an authenticated user (`student`, `staff`, or
 - **`GET /student/enrollments/{enrollment_id}`**
   - Detailed single enrollment + full payment history + latest flagged reasons.
 
-### 5.3 Payment Receipt Upload, Re-upload & Installments
+### 5.3 Payment Receipt Upload, Re-upload & Installments *(Phase 1.5 — Deferred for V1 F2F Launch)*
+> In V1 Launch, all payments are collected F2F at the center and recorded directly by Staff via `POST /admin/enrollments/{enrollment_id}/payments`, immediately updating the Student Dashboard. The student receipt upload endpoints below remain specified for Phase 1.5 once remote uploads + Cloudflare R2 are enabled.
 - **`POST /student/enrollments/{enrollment_id}/payments`** (`multipart/form-data`)
   - Uploads a downpayment, full payment, or follow-up installment receipt screenshot (NO TOR/diploma/ID).
   - **Form Fields:**
@@ -190,8 +191,42 @@ All `/admin/*` endpoints require `role IN ('staff', 'admin')`. Admin-only destru
   - Generates a short-lived (**300s / 5-minute**) presigned Cloudflare R2 GET URL.
   - Returns `{ "url": "https://...", "expires_in_seconds": 300, "mime_type": "image/webp", "duplicate_count": 0 }`.
 
-### 6.4 Verification, Honors & Access Actions (All Audited)
-- **`POST /admin/payments/{payment_id}/verify`** (1-Click Approve / Verify Payment)
+### 6.4 Recording Payments, Verification, Voiding, Honors & Access Actions (All Audited)
+- **`POST /admin/enrollments/{enrollment_id}/payments`** (V1 Primary — Staff/Admin Record F2F Payment)
+  - Used by front-desk Staff/Admin when a student pays in person (cash, GCash, or bank transfer verified on site).
+  - **Request Body:**
+    ```json
+    {
+      "payment_type": "downpayment",
+      "channel": "manual_cash",
+      "amount_centavos": 500000,
+      "reference_number": "OR-2026-0142",
+      "note": "Paid F2F at Davao Main Desk",
+      "override_capacity": false
+    }
+    ```
+  - **Atomic Side Effects:**
+    1. Inserts `sms.payments` row directly as `status = 'verified'` (`verified_by = actor.id`, `verified_at = NOW()`).
+    2. Recalculates `enrollment.total_paid_centavos` and `balance_centavos` from `SUM(amount_centavos) WHERE status = 'verified'`.
+    3. Locks `sms.batches` row (`FOR UPDATE`), checks capacity (unless `[Admin Only]` `override_capacity: true` with note), and immediately unlocks Synapse (`enrollment.status = 'active'`, `approved_by`, `approved_at`) if not already active.
+    4. Writes `sms.audit_logs` (`action = 'payment.recorded'`, `verified_by`, `verified_at`, `before_state`, `after_state`).
+    5. Enqueues `email.payment_verified` outbox job (official confirmation/receipt + Synapse link).
+  - **Response (`201 Created`):** Created payment + updated enrollment ledger summary.
+
+- **`POST /admin/payments/{payment_id}/void`** `[Admin Only]` (Anti-Falsification Non-Destructive Reversal)
+  - Never deletes the payment row; marks `payment.status = 'voided'` with mandatory `void_reason`, `voided_by`, `voided_at`.
+  - **Request Body:**
+    ```json
+    {
+      "void_reason": "Duplicate entry recorded by staff; OR-2026-0142 already posted."
+    }
+    ```
+  - **Atomic Side Effects:**
+    1. Transitions payment from `'verified'` → `'voided'`.
+    2. Recalculates `enrollment.total_paid_centavos` and `balance_centavos` from remaining verified payments (if `total_paid_centavos` drops to `0`, optionally reverts `payment_status` to `'unpaid'` and flags for Admin access review).
+    3. Writes immutable `sms.audit_logs` (`action = 'payment.voided'`, full `before_state`/`after_state` diff).
+
+- **`POST /admin/payments/{payment_id}/verify`** (1-Click Approve / Verify Pending Receipt — Phase 1.5 & Manual Queue)
   - **Request Body (optional):**
     ```json
     {
@@ -256,10 +291,11 @@ All `/admin/*` endpoints require `role IN ('staff', 'admin')`. Admin-only destru
     `Reference No., Full Name, Email, Mobile, School, Grad Year, Program, Batch Code, Attempt Status, Latin Honors Claim, Honors Status, Application Status, Payment Status, Net Tuition (PHP), Total Paid (PHP), Remaining Balance (PHP), Approved At, Registered At`.
   - Records an `export.roster` audit log entry with filter parameters and row count.
 
-### 6.6 Batch, Announcement & Audit Management
+### 6.6 Batch, Staff Account, Announcement & Audit Management
 - **`GET /admin/batches`**, **`POST /admin/batches`** `[Admin Only]`, **`PATCH /admin/batches/{batch_id}`** `[Admin Only]` — Manage F2F batches, pricing, honors discounts, capacity, open/closed toggle, and `access_expires_at`.
+- **`GET /admin/users`** `[Admin Only]`, **`POST /admin/users`** `[Admin Only]`, **`PATCH /admin/users/{user_id}`** `[Admin Only]` — Create staff/admin accounts, assign roles (`staff` | `admin`), activate/deactivate accounts, and reset staff passwords (every change logged in `sms.audit_logs`).
 - **`GET /admin/announcements`**, **`POST /admin/announcements`**, **`PATCH /admin/announcements/{id}`**, **`DELETE /admin/announcements/{id}`** — Publish review schedules and batch announcements.
-- **`GET /admin/audit-logs`** `[Admin Only]` — Paginated audit log viewer filterable by `entity_type`, `entity_id`, `actor_user_id`, `action`, and date range.
+- **`GET /admin/audit-logs`** `[Admin Only]` — Anti-falsification Audit Log Explorer: server-paginated, filterable by `actor_user_id`, `entity_type`, `entity_id`, `action`, and date range, returning `before_state`, `after_state`, `verified_by`, `verified_at`, `note`, `ip_address`, and `user_agent`.
 
 ---
 

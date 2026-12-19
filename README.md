@@ -1,6 +1,6 @@
 # Mind's Nest SMS — Student Management System & Pre-Registration Portal
 
-Official Student Management System and Face-to-Face (F2F) Pre-Registration Portal for **Mind's Nest Review Center Davao** (Nursing **PNLE** & Respiratory Therapy **RTLE**, Est. 2009), deployed at **`portal.mindsnestdavao.com`** and tightly integrated with the **Synapse Adaptive Review Platform** (`app.mindsnestdavao.com`).
+Official Student Management System and Face-to-Face (F2F) Pre-Registration Portal for **Mind's Nest Review Center Davao** (Nursing **PNLE** & Respiratory Therapy **RTLE**, Est. 2009), deployed at **`portal.mnrcdavao.com`** and tightly integrated with the **Synapse Adaptive Review Platform** (`app.mnrcdavao.com`).
 
 ---
 
@@ -12,7 +12,7 @@ Official Student Management System and Face-to-Face (F2F) Pre-Registration Porta
 | **Backend (`backend/`)** | FastAPI (Python 3.12) + Pydantic v2 + Sync SQLAlchemy 2.0 + `psycopg` (v3) + Alembic |
 | **Database & Background Jobs** | Shared **PostgreSQL 16** container (`sms` schema, `sms.alembic_version_sms`) + Postgres `FOR UPDATE SKIP LOCKED` outbox worker (no Redis/Celery) |
 | **Storage, Email & Export** | `Pillow` (WebP compression) → private **Cloudflare R2** (`boto3`, short-lived presigned URLs), **Resend** (`httpx`), `openpyxl` (`.xlsx` / `.csv` roster export) |
-| **Shared Auth & SSO** | Google OAuth 2.0 (PKCE, `openid email profile`) keyed by immutable Google `sub` + Argon2id nullable `password_hash` for Staff/Admin; 15m JWT + rotated opaque refresh cookie (`Domain=.mindsnestdavao.com`) |
+| **Shared Auth & SSO** | Google OAuth 2.0 (PKCE, `openid email profile`) keyed by immutable Google `sub` + Argon2id nullable `password_hash` for Staff/Admin; 15m JWT + rotated opaque refresh cookie (`Domain=.mnrcdavao.com`) |
 | **Synapse Entitlement View** | Read-only PostgreSQL view `sms.v_active_enrollments` (`user_id`, `program`, `batch_id`, `status`, `access_expires_at`) |
 
 ---
@@ -36,7 +36,8 @@ Official Student Management System and Face-to-Face (F2F) Pre-Registration Porta
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System topology, SSO & Synapse integration contract, transactional flows, and security model |
 | [`docs/SCHEMA.md`](docs/SCHEMA.md) | Exact PostgreSQL `sms` schema (tables, constraints, indexes, `sms.v_active_enrollments` view) |
 | [`docs/API_SPEC.md`](docs/API_SPEC.md) | REST API contract (`/auth`, `/batches`, `/student`, `/admin`, `/webhooks/paymongo`) |
-| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | OVHcloud VPS-2 Docker resource caps, Caddyfile, Postgres bootstrap, R2/Resend ops |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | OVHcloud VPS-2 Docker resource caps, Caddyfile, Postgres bootstrap, multi-project safety & ops |
+| [`docs/DECISIONS_AND_CHANGELOG.md`](docs/DECISIONS_AND_CHANGELOG.md) | Living change log and Architecture Decision Records (ADRs) explaining deep SWE trade-offs |
 | [`AGENTS.md`](AGENTS.md) | Engineering guardrails and conventions for AI coding agents and contributors |
 
 ---
@@ -54,7 +55,7 @@ Official Student Management System and Face-to-Face (F2F) Pre-Registration Porta
 
 ## Brand Identity
 
-Matches [`mindsnestdavao.com`](https://mindsnestdavao.com):
+Matches [`mnrcdavao.com`](https://mnrcdavao.com):
 - **Pure White:** `#FFFFFF`
 - **Cool Mist:** `#F6F8FB`
 - **Deep Navy:** `#0B1F33`

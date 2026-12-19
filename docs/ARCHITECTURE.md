@@ -8,10 +8,10 @@ Mind's Nest SMS shares an **OVHcloud VPS-2** (`4 vCore`, `8 GB RAM`, `75 GB NVMe
 flowchart LR
     Browser["Browser (Student / Staff)"] -->|HTTPS| Caddy["Caddy Reverse Proxy\n(TLS + Static Files)"]
 
-    Caddy -->|"mindsnestdavao.com"| Landing["Static Astro Site"]
-    Caddy -->|"portal.mindsnestdavao.com/*"| SMSStatic["SMS React 19 SPA\n(Static dist/ via Caddy)"]
-    Caddy -->|"portal.mindsnestdavao.com/api/*"| SMSApi["sms-api\nFastAPI + Uvicorn (Python 3.12)"]
-    Caddy -->|"app.mindsnestdavao.com"| Synapse["Synapse Adaptive PWA + API"]
+    Caddy -->|"mnrcdavao.com"| Landing["Static Astro Site"]
+    Caddy -->|"portal.mnrcdavao.com/*"| SMSStatic["SMS React 19 SPA\n(Static dist/ via Caddy)"]
+    Caddy -->|"portal.mnrcdavao.com/api/*"| SMSApi["sms-api\nFastAPI + Uvicorn (Python 3.12)"]
+    Caddy -->|"app.mnrcdavao.com"| Synapse["Synapse Adaptive PWA + API"]
 
     SMSApi -->|"SQLAlchemy 2.0 (sync)\nschema: sms (pool 5-8)"| PG[("Shared PostgreSQL 16\npublic (Synapse) | sms (SMS)")]
     SMSWorker["sms-worker\nOutbox Poller (SKIP LOCKED)"] -->|"pool 1-2"| PG
@@ -44,14 +44,14 @@ flowchart LR
 | **Media & Storage** | `Pillow` (WebP conversion + EXIF strip) → `boto3` → Private Cloudflare R2 | Zero egress fees on R2; ~70–85% storage savings via WebP; strict privacy via short-lived presigned URLs. |
 | **Email** | Resend via `httpx` (executed by outbox worker) | Decouples SMTP/API latency and transient failures from user-facing HTTP requests. |
 | **Exports** | `openpyxl` (`.xlsx`) & stdlib `csv` | Direct streaming class roster generation without heavy pandas/numpy memory overhead. |
-| **Auth & Crypto** | Google OAuth 2.0 (PKCE), `PyJWT` (15m access JWT), `argon2-cffi` (Argon2id staff passwords), CSPRNG SHA-256 hashed refresh tokens | Shared token contract with Synapse across `.mindsnestdavao.com`. |
+| **Auth & Crypto** | Google OAuth 2.0 (PKCE), `PyJWT` (15m access JWT), `argon2-cffi` (Argon2id staff passwords), CSPRNG SHA-256 hashed refresh tokens | Shared token contract with Synapse across `.mnrcdavao.com`. |
 
 ---
 
 ## 3. Shared Authentication & Synapse Integration Contract
 
-### 3.1 Single Shared Login Across `.mindsnestdavao.com`
-Both `portal.mindsnestdavao.com` (SMS) and `app.mindsnestdavao.com` (Synapse) share a common authentication contract:
+### 3.1 Single Shared Login Across `.mnrcdavao.com`
+Both `portal.mnrcdavao.com` (SMS) and `app.mnrcdavao.com` (Synapse) share a common authentication contract:
 
 - **Student Login (Google OAuth 2.0 + PKCE):**
   - Scopes requested: `openid email profile` ONLY (minimal PII).
@@ -75,10 +75,10 @@ Both `portal.mindsnestdavao.com` (SMS) and `app.mindsnestdavao.com` (Synapse) sh
     ```
   - **Refresh Token:** Cryptographically random opaque token (256-bit) stored as **SHA-256 hash** in `sms.refresh_tokens`, delivered as cookie:
     - Name: `mnrc_refresh_token` (must match Synapse cookie name)
-    - Attributes: `HttpOnly; Secure; SameSite=Lax; Domain=.mindsnestdavao.com; Path=/`
+    - Attributes: `HttpOnly; Secure; SameSite=Lax; Domain=.mnrcdavao.com; Path=/`
     - **Rotation & Reuse Detection:** Every `/api/v1/auth/refresh` call rotates the token inside the same `token_family_id`. If an already-rotated (revoked) token is replayed, the entire `token_family_id` is immediately revoked.
 
-> **Canonical Auth Ownership (Confirmed):** Because Synapse does not yet have auth integrated, **Mind's Nest SMS owns the canonical user and session tables (`sms.users`, `sms.refresh_tokens`)** and defines the shared `.mindsnestdavao.com` JWT (`HS256`, 15m) + `mnrc_refresh_token` cookie contract. Synapse will verify the same JWT signing key/claims and query `sms.v_active_enrollments` by `user_id` (`sub`).
+> **Canonical Auth Ownership (Confirmed):** Because Synapse does not yet have auth integrated, **Mind's Nest SMS owns the canonical user and session tables (`sms.users`, `sms.refresh_tokens`)** and defines the shared `.mnrcdavao.com` JWT (`HS256`, 15m) + `mnrc_refresh_token` cookie contract. Synapse will verify the same JWT signing key/claims and query `sms.v_active_enrollments` by `user_id` (`sub`).
 
 ### 3.2 Entitlement Verification View (`sms.v_active_enrollments`)
 Synapse verifies active review center access by querying a single read-only PostgreSQL view owned by SMS:
@@ -161,7 +161,7 @@ Inside a single SQLAlchemy transaction:
 | **Receipt PII Exposure** | R2 bucket is strictly private (no public URLs). Staff view receipts via 5-minute presigned GET URLs generated only after RBAC verification (`staff` / `admin`) or student ownership check (`student` viewing own receipt). |
 | **Malicious File Uploads** | Strict 10 MB size cap, Pillow image verification, re-encoding to WebP (eliminates polyglot/embedded payloads and strips EXIF metadata), random UUID R2 keys (no user-supplied filenames). |
 | **Privilege Escalation** | Explicit FastAPI dependency guards (`require_role("staff", "admin")`, `require_role("admin")`), server-side ownership checks on all `/student/*` endpoints. |
-| **CSRF / Cookie Theft** | `HttpOnly; Secure; SameSite=Lax` refresh cookie; short-lived 15m Bearer JWT for API mutations; strict CORS allowlist (`https://portal.mindsnestdavao.com`, `https://app.mindsnestdavao.com`). |
+| **CSRF / Cookie Theft** | `HttpOnly; Secure; SameSite=Lax` refresh cookie; short-lived 15m Bearer JWT for API mutations; strict CORS allowlist (`https://portal.mnrcdavao.com`, `https://app.mnrcdavao.com`). |
 | **Financial Tampering** | Integer `*_centavos` columns, Postgres `CHECK` constraints (`>= 0`), generated columns for `net_tuition_centavos` & `balance_centavos`, immutable `audit_logs`, server-side balance recomputation from verified payments. |
 | **Duplicate Webhook Credits (Phase 2)** | PayMongo HMAC-SHA256 signature verification + `UNIQUE (idempotency_key)` on `sms.payments`. |
 | **Brute-Force Staff Login** | Argon2id password hashing + per-IP/account rate limiting on `/api/v1/auth/login`. |

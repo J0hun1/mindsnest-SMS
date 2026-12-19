@@ -22,9 +22,9 @@ class Settings(BaseSettings):
     # URLs & CORS
     portal_base_url: str = "http://localhost:5173"
     api_base_url: str = "http://localhost:8001"
-    synapse_app_url: str = "https://app.mindsnestdavao.com"
+    synapse_app_url: str = "https://app.mnrcdavao.com"
     cors_allow_origins: str = (
-        "http://localhost:5173,https://portal.mindsnestdavao.com,https://app.mindsnestdavao.com"
+        "http://localhost:5173,https://portal.mnrcdavao.com,https://app.mnrcdavao.com"
     )
 
     # Shared PostgreSQL 16 (Owned `sms` Schema)
@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     db_pool_timeout_seconds: int = Field(default=15, ge=1)
     db_pool_recycle_seconds: int = Field(default=1800, ge=60)
 
-    # Shared Auth Contract (Canonical for `.mindsnestdavao.com`)
+    # Shared Auth Contract (Canonical for `.mnrcdavao.com`)
     jwt_algorithm: str = "HS256"
     jwt_secret_key: str = "dev-insecure-secret-change-in-production-32bytes"
     jwt_issuer: str = "mindsnest-auth"
@@ -65,8 +65,8 @@ class Settings(BaseSettings):
 
     # Resend (Transactional Email)
     resend_api_key: str = ""
-    email_from: str = "Mind's Nest Review Center <registrar@mindsnestdavao.com>"
-    email_reply_to: str = "registrar@mindsnestdavao.com"
+    email_from: str = "Mind's Nest Review Center <registrar@mnrcdavao.com>"
+    email_reply_to: str = "registrar@mnrcdavao.com"
     email_dry_run: bool = True
 
     # Outbox Worker
@@ -75,7 +75,7 @@ class Settings(BaseSettings):
     outbox_stale_lock_seconds: int = 300
 
     # Seed Admin (optional CLI helper)
-    seed_admin_email: str = "admin@mindsnestdavao.com"
+    seed_admin_email: str = "admin@mnrcdavao.com"
     seed_admin_password: str = ""
 
     # Phase 2 PayMongo (disabled in V1)

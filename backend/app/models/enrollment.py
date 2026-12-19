@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import (
     Boolean,
@@ -68,6 +68,7 @@ class Batch(TimestampMixin, Base):
     id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
         primary_key=True,
+        default=uuid4,
         server_default=text("gen_random_uuid()"),
     )
     code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
@@ -150,6 +151,7 @@ class Enrollment(TimestampMixin, Base):
     id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
         primary_key=True,
+        default=uuid4,
         server_default=text("gen_random_uuid()"),
     )
     reference_number: Mapped[str] = mapped_column(String(24), unique=True, nullable=False)
@@ -250,7 +252,8 @@ class Payment(TimestampMixin, Base):
         CheckConstraint("provider IN ('manual', 'paymongo')", name="provider_valid"),
         CheckConstraint("amount_centavos > 0", name="amount_positive"),
         CheckConstraint(
-            "status IN ('for_verification', 'verified', 'flagged', 'rejected', 'expired')",
+            "status IN ('for_verification', 'verified', 'flagged', 'voided', "
+            "'rejected', 'expired')",
             name="status_valid",
         ),
         CheckConstraint(
@@ -260,6 +263,10 @@ class Payment(TimestampMixin, Base):
         CheckConstraint(
             "status <> 'flagged' OR (flag_reason IS NOT NULL AND LENGTH(TRIM(flag_reason)) > 0)",
             name="flag_reason_required_when_flagged",
+        ),
+        CheckConstraint(
+            "status <> 'voided' OR (void_reason IS NOT NULL AND LENGTH(TRIM(void_reason)) > 0)",
+            name="void_reason_required_when_voided",
         ),
         Index("idx_payments_enrollment", "enrollment_id", text("created_at DESC")),
         Index("idx_payments_status", "status", text("created_at ASC")),
@@ -282,6 +289,7 @@ class Payment(TimestampMixin, Base):
     id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
         primary_key=True,
+        default=uuid4,
         server_default=text("gen_random_uuid()"),
     )
     enrollment_id: Mapped[UUID] = mapped_column(
@@ -312,6 +320,13 @@ class Payment(TimestampMixin, Base):
     )
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     flag_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    voided_by: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("sms.users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    void_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     replaces_payment_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("sms.payments.id", ondelete="SET NULL"),

@@ -118,7 +118,7 @@ Canonical SMS user directory supporting Google OAuth 2.0 students (keyed by immu
 ---
 
 ### 3.2 `sms.refresh_tokens`
-Rotated opaque refresh tokens scoped to `Domain=.mindsnestdavao.com`. Raw tokens are never persisted—only SHA-256 hex digests.
+Rotated opaque refresh tokens scoped to `Domain=.mnrcdavao.com`. Raw tokens are never persisted—only SHA-256 hex digests.
 
 | Column | Type | Constraints | Notes |
 | :--- | :--- | :--- | :--- |
@@ -259,15 +259,18 @@ Ledger of all downpayment, installment, and full payment submissions (manual V1 
 | `provider` | `VARCHAR(16)` | `NOT NULL DEFAULT 'manual' CHECK (provider IN ('manual', 'paymongo'))` | Phase 2 ready |
 | `amount_centavos` | `INTEGER` | `NOT NULL CHECK (amount_centavos > 0)` | Positive integer centavos |
 | `reference_number` | `VARCHAR(128)` | `NOT NULL` | GCash/bank ref or PayMongo payment ref |
-| `status` | `VARCHAR(24)` | `NOT NULL DEFAULT 'for_verification' CHECK (status IN ('for_verification', 'verified', 'flagged', 'rejected', 'expired'))` | |
-| `receipt_r2_key` | `TEXT` | `NULL` | Private R2 key (`receipts/YYYY/...webp`) |
-| `receipt_mime_type` | `VARCHAR(64)` | `NULL` | `'image/webp'` |
-| `receipt_size_bytes` | `INTEGER` | `NULL CHECK (receipt_size_bytes IS NULL OR receipt_size_bytes > 0)` | |
-| `receipt_sha256` | `CHAR(64)` | `NULL` | Detects duplicate receipt reuse |
-| `verified_by` | `UUID` | `NULL REFERENCES sms.users(id)` | NULL for automated PayMongo verification |
+| `status` | `VARCHAR(24)` | `NOT NULL DEFAULT 'for_verification' CHECK (status IN ('for_verification', 'verified', 'flagged', 'voided', 'rejected', 'expired'))` | `'voided'` enables non-destructive Admin reversal |
+| `receipt_r2_key` | `TEXT` | `NULL` | Private R2 key (deferred to Phase 1.5 online receipts) |
+| `receipt_mime_type` | `VARCHAR(64)` | `NULL` | `'image/webp'` (Phase 1.5) |
+| `receipt_size_bytes` | `INTEGER` | `NULL CHECK (receipt_size_bytes IS NULL OR receipt_size_bytes > 0)` | (Phase 1.5) |
+| `receipt_sha256` | `CHAR(64)` | `NULL` | Duplicate receipt hash (Phase 1.5) |
+| `verified_by` | `UUID` | `NULL REFERENCES sms.users(id)` | Staff/Admin who recorded or verified payment |
 | `verified_at` | `TIMESTAMPTZ` | `NULL` | |
 | `flag_reason` | `TEXT` | `NULL` | Required when `status = 'flagged'` |
-| `replaces_payment_id` | `UUID` | `NULL REFERENCES sms.payments(id) ON DELETE SET NULL` | Links student re-upload to flagged payment |
+| `voided_by` | `UUID` | `NULL REFERENCES sms.users(id)` | Admin who voided payment (anti-falsification) |
+| `voided_at` | `TIMESTAMPTZ` | `NULL` | |
+| `void_reason` | `TEXT` | `NULL` | Mandatory reason when `status = 'voided'` |
+| `replaces_payment_id` | `UUID` | `NULL REFERENCES sms.payments(id) ON DELETE SET NULL` | Links re-upload to flagged payment (Phase 1.5) |
 | `provider_checkout_session_id` | `VARCHAR(128)` | `NULL` | Phase 2 PayMongo Checkout Session ID |
 | `provider_payment_id` | `VARCHAR(128)` | `NULL` | Phase 2 PayMongo Payment ID |
 | `idempotency_key` | `VARCHAR(128)` | `NULL UNIQUE` | Prevents duplicate Phase 2 webhook credits |
@@ -278,6 +281,7 @@ Ledger of all downpayment, installment, and full payment submissions (manual V1 
 
 **Constraints & Indexes:**
 - `CHECK (status <> 'flagged' OR (flag_reason IS NOT NULL AND LENGTH(TRIM(flag_reason)) > 0))`
+- `CHECK (status <> 'voided' OR (void_reason IS NOT NULL AND LENGTH(TRIM(void_reason)) > 0))`
 - `INDEX idx_payments_enrollment ON sms.payments (enrollment_id, created_at DESC)`
 - `INDEX idx_payments_status ON sms.payments (status, created_at ASC)` — verification FIFO queue
 - `INDEX idx_payments_receipt_sha256 ON sms.payments (receipt_sha256) WHERE receipt_sha256 IS NOT NULL` — duplicate receipt warning check
@@ -362,7 +366,7 @@ Transactional outbox processed via `SELECT ... FOR UPDATE SKIP LOCKED`.
 
 ## 4. Synapse Read-Only View (`sms.v_active_enrollments`)
 
-Exact public contract exposed to Synapse (`app.mindsnestdavao.com`):
+Exact public contract exposed to Synapse (`app.mnrcdavao.com`):
 
 ```sql
 CREATE OR REPLACE VIEW sms.v_active_enrollments AS

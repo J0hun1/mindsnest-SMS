@@ -4,9 +4,9 @@
 
 - **Host:** OVHcloud VPS-2 (`4 vCore`, `8 GB RAM`, `75 GB NVMe`, Ubuntu LTS)
 - **Co-Located Workloads on Shared Docker Network (`mnrc-net`):**
-  1. `mindsnestdavao.com` — Static Astro landing page (served by Caddy)
-  2. `portal.mindsnestdavao.com` — **Mind's Nest SMS** (React 19 static SPA served by Caddy + FastAPI `sms-api` + `sms-worker`)
-  3. `app.mindsnestdavao.com` — **Synapse Adaptive PWA** (~200 concurrent users) + Synapse API
+  1. `mnrcdavao.com` — Static Astro landing page (served by Caddy)
+  2. `portal.mnrcdavao.com` — **Mind's Nest SMS** (React 19 static SPA served by Caddy + FastAPI `sms-api` + `sms-worker`)
+  3. `app.mnrcdavao.com` — **Synapse Adaptive PWA** (~200 concurrent users) + Synapse API
   4. Shared **PostgreSQL 16** container (Synapse `public` schema + SMS `sms` schema)
   5. Single **Caddy** reverse proxy (TLS via Let's Encrypt, HTTP/3, gzip/zstd)
 
@@ -120,10 +120,10 @@ networks:
 
 ## 5. Caddy Reverse Proxy Configuration
 
-Add the following site block to the shared VPS Caddyfile so `portal.mindsnestdavao.com` serves the Vite static build directly and proxies `/api/*` to `mnrc-sms-api`:
+Add the following site block to the shared VPS Caddyfile so `portal.mnrcdavao.com` serves the Vite static build directly and proxies `/api/*` to `mnrc-sms-api`:
 
 ```caddyfile
-portal.mindsnestdavao.com {
+portal.mnrcdavao.com {
     encode zstd gzip
 
     header {
@@ -160,12 +160,12 @@ portal.mindsnestdavao.com {
 ### Cloudflare R2 (Private Receipt Storage)
 1. Create private bucket `mnrc-sms-receipts-prod` (keep **Public Access DISABLED**).
 2. Create an R2 API Token scoped strictly to `Object Read & Write` on `mnrc-sms-receipts-prod`.
-3. Configure bucket CORS to allow `GET` from `https://portal.mindsnestdavao.com` (needed if frontend renders presigned URLs via `fetch`/image preview).
+3. Configure bucket CORS to allow `GET` from `https://portal.mnrcdavao.com` (needed if frontend renders presigned URLs via `fetch`/image preview).
 4. Optional lifecycle rule: retain verified receipts for accounting compliance (e.g., 3+ years) or transition to Infrequent Access if available.
 
 ### Resend (Transactional Email)
-1. Verify domain `mindsnestdavao.com` (SPF, DKIM, DMARC) in Resend.
-2. Send from `Mind's Nest Review Center <registrar@mindsnestdavao.com>` with `Reply-To` set to the Davao front-desk inbox.
+1. Verify domain `mnrcdavao.com` (SPF, DKIM, DMARC) in Resend.
+2. Send from `Mind's Nest Review Center <registrar@mnrcdavao.com>` with `Reply-To` set to the Davao front-desk inbox.
 
 ---
 
@@ -175,7 +175,7 @@ portal.mindsnestdavao.com {
    ```bash
    cd frontend
    npm ci
-   VITE_API_BASE_URL=https://portal.mindsnestdavao.com/api/v1 npm run build
+   VITE_API_BASE_URL=https://portal.mnrcdavao.com/api/v1 npm run build
    # Sync dist/ atomically into Caddy's mounted /srv/sms-frontend directory
    ```
 2. **Database Backup Before Migration:**
@@ -191,7 +191,7 @@ portal.mindsnestdavao.com {
    docker compose -f docker-compose.prod.yml up -d --build sms-api sms-worker
    ```
 5. **Post-Deploy Smoke Checks:**
-   - `curl -fsS https://portal.mindsnestdavao.com/api/v1/health/ready`
+   - `curl -fsS https://portal.mnrcdavao.com/api/v1/health/ready`
    - Verify `docker stats --no-stream mnrc-sms-api mnrc-sms-worker` stays well under `1 GB` RAM.
    - Verify `sms.v_active_enrollments` query succeeds as `synapse_app`.
 
@@ -212,7 +212,7 @@ Because this OVHcloud VPS-2 (`4 vCore`, `8 GB RAM`, `75 GB NVMe`) hosts Mind's N
 ### Whole-VPS Resource Budget
 | Workload | RAM Budget | CPU Budget | Notes |
 | :--- | :--- | :--- | :--- |
-| **OS + Caddy** | `~1.0 GB` | `0.50` | TLS termination + static serving (`mindsnestdavao.com`, `portal.mindsnestdavao.com`) |
+| **OS + Caddy** | `~1.0 GB` | `0.50` | TLS termination + static serving (`mnrcdavao.com`, `portal.mnrcdavao.com`) |
 | **Shared PostgreSQL 16** | `~1.5–2.0 GB` | `1.00` | `max_connections=100`, isolated `sms_app` vs `synapse_app` roles |
 | **Synapse (~200 users)** | `~2.5–3.0 GB` | `1.25` | Primary production workload |
 | **Mind's Nest SMS** | `<= 1.0 GB` | `<= 0.75` | `sms-api` (`768m` / `0.55`) + `sms-worker` (`256m` / `0.20`) |
@@ -225,9 +225,16 @@ Because this OVHcloud VPS-2 (`4 vCore`, `8 GB RAM`, `75 GB NVMe`) hosts Mind's N
 4. **2 GB Emergency Swap + Global Docker Log Rotation:**
    - Configure a `2 GB` swapfile with `vm.swappiness=10` as an OOM buffer.
    - Configure `/etc/docker/daemon.json` with default `json-file` log rotation (`max-size: 10m`, `max-file: 3`) so no personal container can fill the 75 GB NVMe.
-5. **Pre-Launch External Setup Checklist:**
-   - [ ] DNS `A` record for `portal.mindsnestdavao.com` pointing to VPS-2 IP
-   - [ ] Google Cloud OAuth Consent Screen switched to **In Production** + callback URI `https://portal.mindsnestdavao.com/api/v1/auth/google/callback` added
-   - [ ] Cloudflare R2 private bucket created (`Public Access OFF`) + scoped Read/Write API token
-   - [ ] Resend domain `mindsnestdavao.com` verified (SPF/DKIM/DMARC)
+5. **Pre-Launch External Setup Checklist (V1 F2F Launch):**
+   - [ ] DNS `A` record for `portal.mnrcdavao.com` pointing to VPS-2 IP
+   - [ ] Google Cloud OAuth Consent Screen switched to **In Production** + callback URI `https://portal.mnrcdavao.com/api/v1/auth/google/callback` added
+   - [ ] Resend domain `mnrcdavao.com` verified (SPF/DKIM/DMARC)
    - [ ] `/srv/sms-frontend` bind-mounted in Caddy container + `caddy reload` tested
+   - [ ] *(Deferred to Phase 1.5 — NOT required before Monday)* Cloudflare R2 private bucket + scoped Read/Write API token for remote receipt uploads
+
+### VPS First-Boot Security Hardening Checklist
+- [ ] **SSH Key-Only Access:** Set `PermitRootLogin no` and `PasswordAuthentication no` in `/etc/ssh/sshd_config` (test in a second terminal before closing your first session) + install `fail2ban`.
+- [ ] **UFW + Zero Public DB/API Ports:** Allow only `22`, `80`, `443` in `ufw`. Never add `ports:` to `postgres`, `sms-api`, or `sms-worker` in production compose (Docker bypasses `ufw` when publishing host ports).
+- [ ] **Automatic OS Security Patches:** Enable `unattended-upgrades`.
+- [ ] **Secrets Hygiene:** Generate `JWT_SECRET_KEY` and DB passwords with `openssl rand -hex 32`; run `chmod 600 .env`.
+- [ ] **Production API Surface:** Set `APP_ENV=production` (disables `/api/docs` & `/api/openapi.json` automatically) and `COOKIE_SECURE=true`, `COOKIE_DOMAIN=.mnrcdavao.com`.

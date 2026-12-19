@@ -41,7 +41,7 @@ def test_jwt_and_argon2_contract() -> None:
     user_id = uuid4()
     token, expires_in = create_access_token(
         user_id=user_id,
-        email="student@mindsnestdavao.com",
+        email="student@mnrcdavao.com",
         role="student",
     )
     assert expires_in == 900

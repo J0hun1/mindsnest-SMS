@@ -1,9 +1,9 @@
 # Technology Stack & Dependency Governance — Mind's Nest SMS
 
-This document is the single source of truth for **locked technologies, target versions, Synapse parity, and explicitly prohibited dependencies** for **Mind's Nest SMS** (`portal.mindsnestdavao.com`).
+This document is the single source of truth for **locked technologies, target versions, Synapse parity, and explicitly prohibited dependencies** for **Mind's Nest SMS** (`portal.mnrcdavao.com`).
 
 Every choice below is constrained by two hard requirements:
-1. **Stack Parity with Synapse** (`app.mindsnestdavao.com`) to minimize context switching and share auth/DB patterns.
+1. **Stack Parity with Synapse** (`app.mnrcdavao.com`) to minimize context switching and share auth/DB patterns.
 2. **OVHcloud VPS-2 Resource Discipline** (`4 vCore`, `8 GB RAM`, `75 GB NVMe` shared with Synapse's ~200 concurrent learners) — total SMS runtime must stay within **`1 GB` RAM**, **`0.75` vCPU**, and **`5–10` PostgreSQL connections**.
 
 ---
@@ -18,7 +18,7 @@ Compiles at build time to static assets (`frontend/dist/`) served directly by **
 | **Build Tool** | Vite | `6.x` | Fast HMR in dev; optimized static bundle for Caddy in prod |
 | **Styling** | Tailwind CSS | `4.x` (or `3.4.x` matching Synapse) | Utility styling with Mind's Nest brand tokens (`#FFFFFF`, `#F6F8FB`, `#0B1F33`, `#C9A148`, `#B88E32`) |
 | **Component Primitives** | shadcn/ui + Radix UI + Lucide Icons | Latest | Accessible dialogs, side-drawers (receipt viewer), badges, form controls |
-| **Typography** | `Work Sans` (`@fontsource-variable/work-sans` or self-hosted WOFF2) | — | Matches `mindsnestdavao.com`; paired with `tabular-nums` for PHP centavo ledgers |
+| **Typography** | `Work Sans` (`@fontsource-variable/work-sans` or self-hosted WOFF2) | — | Matches `mnrcdavao.com`; paired with `tabular-nums` for PHP centavo ledgers |
 | **Server State** | TanStack Query (`@tanstack/react-query`) | `5.x` | Caching, KPI polling, mutations, short-lived presigned R2 URL fetching (never cached in `localStorage`) |
 | **Data Grids** | TanStack Table (`@tanstack/react-table`) | `8.x` | Server-paginated, filterable, sortable Admin Verification Queue |
 | **Routing** | React Router (`react-router`) | `7.x` | Role-guarded student & admin routes + OAuth callback handling |
@@ -51,7 +51,7 @@ Runs as two lightweight containers built from a single Python image (`sms-api` `
 | :--- | :--- | :--- |
 | **Database** | Shared PostgreSQL `16` | Owns `sms` schema; exposes read-only `sms.v_active_enrollments` to Synapse |
 | **Background Jobs** | Postgres Transactional Outbox (`sms.outbox_jobs`) | `SELECT ... FOR UPDATE SKIP LOCKED` worker — zero Redis/Celery overhead |
-| **Reverse Proxy & TLS** | Shared **Caddy** | Serves `portal.mindsnestdavao.com` static SPA + proxies `/api/*` to `mnrc-sms-api:8000` |
+| **Reverse Proxy & TLS** | Shared **Caddy** | Serves `portal.mnrcdavao.com` static SPA + proxies `/api/*` to `mnrc-sms-api:8000` |
 | **Containerization** | Docker + Docker Compose on external `mnrc-net` | Strict `mem_limit`, `cpus`, and `json-file` log rotation (`10m` x `3`) |
 | **Object Storage** | **Cloudflare R2** (private bucket) | Zero egress fees; private-only access via short-lived presigned URLs |
 | **Identity Provider** | **Google OAuth 2.0** (PKCE) | Basic scopes `openid email profile` only, keyed by immutable `sub` |
@@ -79,7 +79,7 @@ Runs as two lightweight containers built from a single Python image (`sms-api` `
 | Python `3.12`, FastAPI, Pydantic v2, Sync SQLAlchemy 2.0 + `psycopg` v3 | `Pillow` (WebP receipt compression & EXIF stripping) |
 | Shared PostgreSQL `16` container & Caddy on `mnrc-net` | `boto3` (private Cloudflare R2 uploads & presigned URLs) |
 | React `19`, Vite, TypeScript, Tailwind, shadcn/ui, TanStack Query | `openpyxl` (Excel `.xlsx` class roster export) |
-| JWT 15m access token + rotated opaque refresh cookie (`Domain=.mindsnestdavao.com`) | `Resend` via `httpx` + Postgres `outbox_jobs` email worker |
+| JWT 15m access token + rotated opaque refresh cookie (`Domain=.mnrcdavao.com`) | `Resend` via `httpx` + Postgres `outbox_jobs` email worker |
 | Argon2id nullable `password_hash` + Google OAuth `sub` | TanStack Table (Admin verification queue) |
 
 ---

@@ -63,10 +63,10 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id", name="pk_users"),
         sa.UniqueConstraint("google_sub", name="uq_users_google_sub"),
-        sa.CheckConstraint("role IN ('student', 'staff', 'admin')", name="ck_users_role_valid"),
+        sa.CheckConstraint("role IN ('student', 'staff', 'admin')", name="role_valid"),
         sa.CheckConstraint(
             "google_sub IS NOT NULL OR password_hash IS NOT NULL",
-            name="ck_users_auth_factor_required",
+            name="auth_factor_required",
         ),
         schema="sms",
     )
@@ -194,7 +194,7 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint(
             "graduation_year BETWEEN 1970 AND 2100",
-            name="ck_student_profiles_grad_year_range",
+            name="grad_year_range",
         ),
         schema="sms",
     )
@@ -259,29 +259,29 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id", name="pk_batches"),
         sa.UniqueConstraint("code", name="uq_batches_code"),
-        sa.CheckConstraint("program IN ('PNLE', 'RTLE')", name="ck_batches_program_valid"),
-        sa.CheckConstraint("modality = 'F2F'", name="ck_batches_modality_f2f_only"),
-        sa.CheckConstraint("capacity > 0", name="ck_batches_capacity_positive"),
-        sa.CheckConstraint("tuition_centavos >= 0", name="ck_batches_tuition_non_negative"),
+        sa.CheckConstraint("program IN ('PNLE', 'RTLE')", name="program_valid"),
+        sa.CheckConstraint("modality = 'F2F'", name="modality_f2f_only"),
+        sa.CheckConstraint("capacity > 0", name="capacity_positive"),
+        sa.CheckConstraint("tuition_centavos >= 0", name="tuition_non_negative"),
         sa.CheckConstraint(
             "min_downpayment_centavos >= 0 AND min_downpayment_centavos <= tuition_centavos",
-            name="ck_batches_min_downpayment_valid",
+            name="min_downpayment_valid",
         ),
         sa.CheckConstraint(
             "cum_laude_discount_centavos >= 0 AND cum_laude_discount_centavos <= tuition_centavos",
-            name="ck_batches_cum_laude_discount_valid",
+            name="cum_laude_discount_valid",
         ),
         sa.CheckConstraint(
             "magna_cum_laude_discount_centavos >= 0 "
             "AND magna_cum_laude_discount_centavos <= tuition_centavos",
-            name="ck_batches_magna_discount_valid",
+            name="magna_discount_valid",
         ),
         sa.CheckConstraint(
             "summa_cum_laude_discount_centavos >= 0 "
             "AND summa_cum_laude_discount_centavos <= tuition_centavos",
-            name="ck_batches_summa_discount_valid",
+            name="summa_discount_valid",
         ),
-        sa.CheckConstraint("end_date >= start_date", name="ck_batches_date_range_valid"),
+        sa.CheckConstraint("end_date >= start_date", name="date_range_valid"),
         schema="sms",
     )
     op.create_index(
@@ -400,45 +400,45 @@ def upgrade() -> None:
             name="fk_enrollments_approved_by_users",
             ondelete="SET NULL",
         ),
-        sa.CheckConstraint("program IN ('PNLE', 'RTLE')", name="ck_enrollments_program_valid"),
+        sa.CheckConstraint("program IN ('PNLE', 'RTLE')", name="program_valid"),
         sa.CheckConstraint(
             "exam_attempt_status IN ('first_timer', 'repeater')",
-            name="ck_enrollments_attempt_status_valid",
+            name="attempt_status_valid",
         ),
         sa.CheckConstraint(
             "latin_honors_claim IN ('none', 'cum_laude', 'magna_cum_laude', 'summa_cum_laude')",
-            name="ck_enrollments_honors_claim_valid",
+            name="honors_claim_valid",
         ),
         sa.CheckConstraint(
             "latin_honors_status IN ('not_applicable', 'pending', 'confirmed', 'declined')",
-            name="ck_enrollments_honors_status_valid",
+            name="honors_status_valid",
         ),
         sa.CheckConstraint(
             "(latin_honors_claim = 'none' AND latin_honors_status = 'not_applicable') OR "
             "(latin_honors_claim <> 'none' "
             "AND latin_honors_status IN ('pending', 'confirmed', 'declined'))",
-            name="ck_enrollments_honors_claim_status_consistent",
+            name="honors_claim_status_consistent",
         ),
         sa.CheckConstraint(
             "status IN ('pending', 'incomplete', 'active', 'suspended', 'revoked', 'completed')",
-            name="ck_enrollments_status_valid",
+            name="status_valid",
         ),
         sa.CheckConstraint(
             "payment_status IN ('unpaid', 'for_verification', 'verified', 'flagged')",
-            name="ck_enrollments_payment_status_valid",
+            name="payment_status_valid",
         ),
         sa.CheckConstraint(
-            "base_tuition_centavos >= 0", name="ck_enrollments_base_tuition_non_negative"
+            "base_tuition_centavos >= 0", name="base_tuition_non_negative"
         ),
         sa.CheckConstraint(
             "discount_centavos >= 0 AND discount_centavos <= base_tuition_centavos",
-            name="ck_enrollments_discount_valid",
+            name="discount_valid",
         ),
         sa.CheckConstraint(
-            "total_paid_centavos >= 0", name="ck_enrollments_total_paid_non_negative"
+            "total_paid_centavos >= 0", name="total_paid_non_negative"
         ),
         sa.CheckConstraint(
-            "dpa_consent_accepted = true", name="ck_enrollments_dpa_consent_required"
+            "dpa_consent_accepted = true", name="dpa_consent_required"
         ),
         schema="sms",
     )
@@ -502,6 +502,9 @@ def upgrade() -> None:
         sa.Column("verified_by", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column("verified_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("flag_reason", sa.Text(), nullable=True),
+        sa.Column("voided_by", postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column("voided_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("void_reason", sa.Text(), nullable=True),
         sa.Column("replaces_payment_id", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column("provider_checkout_session_id", sa.String(length=128), nullable=True),
         sa.Column("provider_payment_id", sa.String(length=128), nullable=True),
@@ -535,6 +538,12 @@ def upgrade() -> None:
             ondelete="SET NULL",
         ),
         sa.ForeignKeyConstraint(
+            ["voided_by"],
+            ["sms.users.id"],
+            name="fk_payments_voided_by_users",
+            ondelete="SET NULL",
+        ),
+        sa.ForeignKeyConstraint(
             ["replaces_payment_id"],
             ["sms.payments.id"],
             name="fk_payments_replaces_payment_id_payments",
@@ -542,26 +551,31 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint(
             "payment_type IN ('downpayment', 'installment', 'full_payment')",
-            name="ck_payments_payment_type_valid",
+            name="payment_type_valid",
         ),
         sa.CheckConstraint(
             "channel IN ('manual_gcash', 'manual_bank_transfer', 'manual_cash', "
             "'paymongo_gcash', 'paymongo_maya', 'paymongo_qrph')",
-            name="ck_payments_channel_valid",
+            name="channel_valid",
         ),
-        sa.CheckConstraint("provider IN ('manual', 'paymongo')", name="ck_payments_provider_valid"),
-        sa.CheckConstraint("amount_centavos > 0", name="ck_payments_amount_positive"),
+        sa.CheckConstraint("provider IN ('manual', 'paymongo')", name="provider_valid"),
+        sa.CheckConstraint("amount_centavos > 0", name="amount_positive"),
         sa.CheckConstraint(
-            "status IN ('for_verification', 'verified', 'flagged', 'rejected', 'expired')",
-            name="ck_payments_status_valid",
+            "status IN ('for_verification', 'verified', 'flagged', 'voided', 'rejected', "
+            "'expired')",
+            name="status_valid",
         ),
         sa.CheckConstraint(
             "receipt_size_bytes IS NULL OR receipt_size_bytes > 0",
-            name="ck_payments_receipt_size_positive",
+            name="receipt_size_positive",
         ),
         sa.CheckConstraint(
             "status <> 'flagged' OR (flag_reason IS NOT NULL AND LENGTH(TRIM(flag_reason)) > 0)",
-            name="ck_payments_flag_reason_required_when_flagged",
+            name="flag_reason_required_when_flagged",
+        ),
+        sa.CheckConstraint(
+            "status <> 'voided' OR (void_reason IS NOT NULL AND LENGTH(TRIM(void_reason)) > 0)",
+            name="void_reason_required_when_voided",
         ),
         schema="sms",
     )
@@ -657,11 +671,11 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint(
             "program IS NULL OR program IN ('PNLE', 'RTLE')",
-            name="ck_announcements_program_valid",
+            name="program_valid",
         ),
         sa.CheckConstraint(
             "category IN ('schedule', 'announcement', 'reminder')",
-            name="ck_announcements_category_valid",
+            name="category_valid",
         ),
         schema="sms",
     )
@@ -717,7 +731,7 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint(
             "entity_type IN ('enrollment', 'payment', 'batch', 'user', 'announcement', 'export')",
-            name="ck_audit_logs_entity_type_valid",
+            name="entity_type_valid",
         ),
         schema="sms",
     )
@@ -775,10 +789,10 @@ def upgrade() -> None:
         sa.UniqueConstraint("idempotency_key", name="uq_outbox_jobs_idempotency_key"),
         sa.CheckConstraint(
             "status IN ('pending', 'processing', 'completed', 'dead_letter')",
-            name="ck_outbox_jobs_status_valid",
+            name="status_valid",
         ),
-        sa.CheckConstraint("attempts >= 0", name="ck_outbox_jobs_attempts_non_negative"),
-        sa.CheckConstraint("max_attempts > 0", name="ck_outbox_jobs_max_attempts_positive"),
+        sa.CheckConstraint("attempts >= 0", name="attempts_non_negative"),
+        sa.CheckConstraint("max_attempts > 0", name="max_attempts_positive"),
         schema="sms",
     )
     op.create_index(

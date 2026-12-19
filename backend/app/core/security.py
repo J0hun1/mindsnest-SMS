@@ -33,7 +33,7 @@ def hash_opaque_token(raw_token: str) -> str:
 
 
 def create_access_token(*, user_id: UUID, email: str, role: str) -> tuple[str, int]:
-    """Issue a 15-minute JWT matching the shared `.mindsnestdavao.com` contract."""
+    """Issue a 15-minute JWT matching the shared `.mnrcdavao.com` contract."""
     now = datetime.now(UTC)
     expires_delta = timedelta(minutes=settings.access_token_expire_minutes)
     exp = now + expires_delta

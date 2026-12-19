@@ -1,8 +1,8 @@
 # AGENTS.md — Contributor & AI Agent Engineering Guide
 
-This file defines mandatory architectural, domain, database, and UI guardrails for all contributors and AI coding agents working on **Mind's Nest SMS** (`portal.mindsnestdavao.com`).
+This file defines mandatory architectural, domain, database, and UI guardrails for all contributors and AI coding agents working on **Mind's Nest SMS** (`portal.mnrcdavao.com`).
 
-Read `docs/PRD.md`, `docs/TECH_STACK.md`, `docs/ARCHITECTURE.md`, `docs/SCHEMA.md`, `docs/API_SPEC.md`, and `docs/DEPLOYMENT.md` before modifying code or schema.
+Read `docs/PRD.md`, `docs/TECH_STACK.md`, `docs/ARCHITECTURE.md`, `docs/SCHEMA.md`, `docs/API_SPEC.md`, `docs/DEPLOYMENT.md`, and `docs/DECISIONS_AND_CHANGELOG.md` before modifying code or schema.
 
 ---
 
@@ -40,19 +40,22 @@ Read `docs/PRD.md`, `docs/TECH_STACK.md`, `docs/ARCHITECTURE.md`, `docs/SCHEMA.m
    - Submitting a follow-up installment receipt MUST NOT deactivate or revoke an already-`active` student's Synapse access.
    - Latin Honors discounts MUST start at `status = 'pending'` (`discount_centavos = 0`) and only apply once staff explicitly confirm them.
    - Preserve the exact column contract of `sms.v_active_enrollments` (`user_id`, `program`, `batch_id`, `status`, `access_expires_at`). Any breaking change requires coordinating with Synapse.
-5. **Auditability:**
-   - Every staff/admin mutation (payment verify/flag, Latin Honors confirm/decline, access suspend/revoke, batch pricing/capacity change, roster export) MUST write an immutable `sms.audit_logs` record (`actor_user_id`, `verified_by`, `verified_at`, `before_state`, `after_state`) in the **same transaction** as the mutation.
+5. **Auditability & Anti-Falsification (3-Role RBAC):**
+   - Strictly enforce `student`, `staff`, and `admin` separation of duties on every backend route.
+   - **NEVER** `DELETE` rows from `sms.payments` or mutate/delete `sms.audit_logs`. Reversals MUST use Admin-only `status = 'voided'` with mandatory `void_reason`, `voided_by`, `voided_at`, and recompute `total_paid_centavos`.
+   - Every staff/admin mutation (record/verify/flag/void payment, Latin Honors confirm/decline, access suspend/revoke, batch pricing/capacity change, staff account update, roster export) MUST write an immutable `sms.audit_logs` record (`actor_user_id`, `verified_by`, `verified_at`, `before_state`, `after_state`, `note`, `ip_address`, `user_agent`) in the **same transaction** as the mutation.
+   - Whenever a milestone completes or a key architectural/scope decision changes, append an entry (and ADR if applicable) to `docs/DECISIONS_AND_CHANGELOG.md`.
 6. **Auth & Shared Cookie Contract:**
    - Students authenticate via Google OAuth 2.0 PKCE (`openid email profile` only), keyed by immutable `google_sub`.
    - `users.password_hash` remains nullable (Argon2id) for Staff/Admin and Synapse B2B compatibility.
-   - Refresh cookie MUST remain `HttpOnly; Secure; SameSite=Lax; Domain=.mindsnestdavao.com` (with `Secure=False` and host-only cookie only in local HTTP dev via env toggle).
+   - Refresh cookie MUST remain `HttpOnly; Secure; SameSite=Lax; Domain=.mnrcdavao.com` (with `Secure=False` and host-only cookie only in local HTTP dev via env toggle).
 
 ---
 
 ## 3. Frontend & Design System Conventions
 
 - **Stack:** React 19, Vite, TypeScript (strict mode), Tailwind CSS, shadcn/ui, TanStack Query, TanStack Table, React Router, React Hook Form + Zod.
-- **Brand Tokens (Match `mindsnestdavao.com`):**
+- **Brand Tokens (Match `mnrcdavao.com`):**
   - Pure White `#FFFFFF`, Cool Mist `#F6F8FB`, Deep Navy `#0B1F33`, Burnished Gold `#C9A148` / `#B88E32`, font `Work Sans`.
 - **Money Display:** Format `*_centavos` cleanly via a single shared helper (`formatCentavosToPHP(centavos)`) using `tabular-nums` in tables and ledgers.
 - **No Raw Secret/PII Leaks:** Never cache presigned R2 URLs in `localStorage`; fetch on demand via TanStack Query with short `staleTime`.
