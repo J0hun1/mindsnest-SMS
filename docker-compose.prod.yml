@@ -1,0 +1,63 @@
+services:
+  sms-api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mnrc-sms-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    command: >
+      uvicorn app.main:app
+      --host 0.0.0.0
+      --port 8000
+      --workers 2
+      --proxy-headers
+      --forwarded-allow-ips=*
+    mem_limit: 768m
+    cpus: 0.55
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - mnrc-net
+
+  sms-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mnrc-sms-worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DB_POOL_SIZE: "1"
+      DB_MAX_OVERFLOW: "1"
+    command: ["python", "-m", "app.workers.outbox"]
+    mem_limit: 256m
+    cpus: 0.20
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - mnrc-net
+
+networks:
+  mnrc-net:
+    external: true

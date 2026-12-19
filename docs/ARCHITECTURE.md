@@ -34,6 +34,8 @@ flowchart LR
 
 ## 2. Technology Stack
 
+> See [`docs/TECH_STACK.md`](TECH_STACK.md) for the complete versioned dependency matrix, Synapse parity table, and prohibited technologies list.
+
 | Layer | Technology | Rationale |
 | :--- | :--- | :--- |
 | **Frontend** | React 19, Vite, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, TanStack Table, React Router, React Hook Form, Zod | Identical frontend ergonomics to Synapse; strong runtime validation (Zod) and rich admin data grids (TanStack Table). |
@@ -76,7 +78,7 @@ Both `portal.mindsnestdavao.com` (SMS) and `app.mindsnestdavao.com` (Synapse) sh
     - Attributes: `HttpOnly; Secure; SameSite=Lax; Domain=.mindsnestdavao.com; Path=/`
     - **Rotation & Reuse Detection:** Every `/api/v1/auth/refresh` call rotates the token inside the same `token_family_id`. If an already-rotated (revoked) token is replayed, the entire `token_family_id` is immediately revoked.
 
-> **Integration Alignment Check (Milestone 0 Review Item):** Confirm with Synapse's current implementation the exact `JWT_ALGORITHM`, shared secret/keypair, `mnrc_refresh_token` cookie name, and whether Synapse reads `sms.users` directly or syncs/matches users by `user_id` (`sub` UUID) / `google_sub`.
+> **Canonical Auth Ownership (Confirmed):** Because Synapse does not yet have auth integrated, **Mind's Nest SMS owns the canonical user and session tables (`sms.users`, `sms.refresh_tokens`)** and defines the shared `.mindsnestdavao.com` JWT (`HS256`, 15m) + `mnrc_refresh_token` cookie contract. Synapse will verify the same JWT signing key/claims and query `sms.v_active_enrollments` by `user_id` (`sub`).
 
 ### 3.2 Entitlement Verification View (`sms.v_active_enrollments`)
 Synapse verifies active review center access by querying a single read-only PostgreSQL view owned by SMS:

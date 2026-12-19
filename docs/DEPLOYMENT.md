@@ -202,3 +202,32 @@ portal.mindsnestdavao.com {
 - **PostgreSQL Backups:** Daily automated `pg_dump` (full DB + dedicated `-n sms` dump) shipped offsite (e.g., separate R2 backup bucket) with 30-day retention.
 - **Outbox Dead-Letter Alerting:** Monitor `SELECT COUNT(*) FROM sms.outbox_jobs WHERE status = 'dead_letter'` (alert if `> 0`) so failed Resend deliveries are caught and retried promptly.
 - **Disk Hygiene:** Verify Docker log rotation (`max-size: 10m`, `max-file: 3`) and prune dangling images after deploys (`docker image prune -f`).
+
+---
+
+## 9. Multi-Project VPS-2 Guardrails (Synapse + SMS + Personal Projects)
+
+Because this OVHcloud VPS-2 (`4 vCore`, `8 GB RAM`, `75 GB NVMe`) hosts Mind's Nest production services alongside personal projects, enforce these isolation and stability rules:
+
+### Whole-VPS Resource Budget
+| Workload | RAM Budget | CPU Budget | Notes |
+| :--- | :--- | :--- | :--- |
+| **OS + Caddy** | `~1.0 GB` | `0.50` | TLS termination + static serving (`mindsnestdavao.com`, `portal.mindsnestdavao.com`) |
+| **Shared PostgreSQL 16** | `~1.5–2.0 GB` | `1.00` | `max_connections=100`, isolated `sms_app` vs `synapse_app` roles |
+| **Synapse (~200 users)** | `~2.5–3.0 GB` | `1.25` | Primary production workload |
+| **Mind's Nest SMS** | `<= 1.0 GB` | `<= 0.75` | `sms-api` (`768m` / `0.55`) + `sms-worker` (`256m` / `0.20`) |
+| **Personal Projects Pool** | `~1.0–1.5 GB` | `<= 0.50` | Strictly capped per container; non-critical |
+
+### Non-Negotiable VPS Safety Rules
+1. **Separate Docker Networks:** Keep `mnrc-net` strictly for Mind's Nest production (`caddy`, `mnrc-postgres`, `synapse`, `sms`). Put personal projects on a separate `personal-net` bridged only to Caddy—never attach personal projects to `mnrc-net`.
+2. **Never Build Frontend on the Live VPS:** Build `frontend/dist/` locally or in CI, then `rsync` static files into `/srv/sms-frontend` so Node/Vite memory spikes never trigger OOM kills on Synapse.
+3. **Firewall (`ufw`) & Postgres Isolation:** Only ports `22`, `80`, and `443` may be open externally. Never expose `5432` to `0.0.0.0`.
+4. **2 GB Emergency Swap + Global Docker Log Rotation:**
+   - Configure a `2 GB` swapfile with `vm.swappiness=10` as an OOM buffer.
+   - Configure `/etc/docker/daemon.json` with default `json-file` log rotation (`max-size: 10m`, `max-file: 3`) so no personal container can fill the 75 GB NVMe.
+5. **Pre-Launch External Setup Checklist:**
+   - [ ] DNS `A` record for `portal.mindsnestdavao.com` pointing to VPS-2 IP
+   - [ ] Google Cloud OAuth Consent Screen switched to **In Production** + callback URI `https://portal.mindsnestdavao.com/api/v1/auth/google/callback` added
+   - [ ] Cloudflare R2 private bucket created (`Public Access OFF`) + scoped Read/Write API token
+   - [ ] Resend domain `mindsnestdavao.com` verified (SPF/DKIM/DMARC)
+   - [ ] `/srv/sms-frontend` bind-mounted in Caddy container + `caddy reload` tested

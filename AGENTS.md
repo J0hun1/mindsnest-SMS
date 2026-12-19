@@ -2,7 +2,7 @@
 
 This file defines mandatory architectural, domain, database, and UI guardrails for all contributors and AI coding agents working on **Mind's Nest SMS** (`portal.mindsnestdavao.com`).
 
-Read `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/SCHEMA.md`, `docs/API_SPEC.md`, and `docs/DEPLOYMENT.md` before modifying code or schema.
+Read `docs/PRD.md`, `docs/TECH_STACK.md`, `docs/ARCHITECTURE.md`, `docs/SCHEMA.md`, `docs/API_SPEC.md`, and `docs/DEPLOYMENT.md` before modifying code or schema.
 
 ---
 
