@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     )
 
     # Shared PostgreSQL 16 (Owned `sms` Schema)
-    database_url: str = "postgresql+psycopg://sms_app:sms_dev_password@localhost:5432/mindsnest"
+    database_url: str = "postgresql+psycopg://sms_app:sms_dev_password@localhost:5433/mindsnest"
     db_schema: str = "sms"
     db_pool_size: int = Field(default=5, ge=1, le=10)
     db_max_overflow: int = Field(default=3, ge=0, le=5)

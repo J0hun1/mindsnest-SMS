@@ -7,7 +7,7 @@ import { AdminDashboardPlaceholder } from "@/pages/AdminDashboardPlaceholder";
 import { OAuthCallbackPage } from "@/pages/OAuthCallbackPage";
 import { PortalHome } from "@/pages/PortalHome";
 import { StaffLoginPage } from "@/pages/StaffLoginPage";
-import { StudentDashboardPlaceholder } from "@/pages/StudentDashboardPlaceholder";
+import { StudentDashboardPage } from "@/pages/StudentDashboardPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -31,7 +31,7 @@ export function App() {
               path="/dashboard"
               element={
                 <ProtectedRoute allowedRoles={["student", "staff", "admin"]}>
-                  <StudentDashboardPlaceholder />
+                  <StudentDashboardPage />
                 </ProtectedRoute>
               }
             />

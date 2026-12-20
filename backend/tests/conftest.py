@@ -2,7 +2,7 @@ from collections.abc import Generator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import MetaData, StaticPool, create_engine
+from sqlalchemy import BigInteger, MetaData, StaticPool, create_engine
 from sqlalchemy.dialects.postgresql import INET, JSONB
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Session, sessionmaker
@@ -23,6 +23,11 @@ def _compile_inet_sqlite(_element: INET, _compiler: object, **_kw: object) -> st
 @compiles(JSONB, "sqlite")
 def _compile_jsonb_sqlite(_element: JSONB, _compiler: object, **_kw: object) -> str:
     return "JSON"
+
+
+@compiles(BigInteger, "sqlite")
+def _compile_bigint_sqlite(_element: BigInteger, _compiler: object, **_kw: object) -> str:
+    return "INTEGER"
 
 
 @pytest.fixture

@@ -12,14 +12,15 @@
 Mind's Nest Review Center Davao prepares Nursing (**PNLE**) and Respiratory Therapy (**RTLE**) graduates for their Philippine licensure board examinations through structured **Face-to-Face (F2F)** review batches.
 
 **Mind's Nest SMS** replaces manual spreadsheet/messenger intake with a unified portal that:
-1. Captures student pre-registrations, Data Privacy Act (RA 10173) consent, and payment receipt proofs (GCash / bank transfer).
-2. Tracks tuition, Latin Honors discounts, downpayments, installments, and remaining balances in an auditable centavo-accurate financial ledger.
-3. Empowers review center staff with a high-speed verification queue that **unlocks the Synapse Adaptive Review Platform** (`app.mnrcdavao.com`) in one click upon verifying a downpayment or full payment.
-4. Provides students with a single shared login across `portal.mnrcdavao.com` and `app.mnrcdavao.com`, transparent payment history, re-upload workflows, review schedules, and announcements.
+1. Captures student F2F pre-registrations, Data Privacy Act (RA 10173) consent, and generates unique `MNRC-YYYY-XXXX` reference numbers.
+2. Tracks tuition, Latin Honors discounts, downpayments, installments, and remaining balances in an immutable, centavo-accurate financial ledger recorded by Davao front-desk staff (with full Admin anti-falsification auditing).
+3. Empowers review center staff with a high-speed enrollment desk that **unlocks the Synapse Adaptive Review Platform** (`app.mnrcdavao.com`) immediately upon recording a student's F2F downpayment or full payment.
+4. Provides students with a single shared login across `portal.mnrcdavao.com` and `app.mnrcdavao.com`, live staff-updated payment history & remaining balance, review schedules, and announcements.
 
-### Non-Goals (V1)
+### Non-Goals (V1 Launch)
 - Online, hybrid, or self-paced review modalities (**F2F only**).
 - Uploading academic credentials (**no TOR, diploma, or School ID uploads**).
+- Student receipt file uploads & Cloudflare R2 storage (**deferred to Phase 1.5** — all V1 Launch payments are collected F2F and recorded directly by Staff on the dashboard; nullable `receipt_*` columns remain schema-ready).
 - Automated SMS/Viber notifications (**email-only via Resend** in V1).
 - Live PayMongo gateway checkout in V1 (deferred to Phase 2 pending KYC approval; schema and ledger are pre-designed for drop-in PayMongo integration).
 
@@ -78,35 +79,37 @@ Mind's Nest Review Center Davao prepares Nursing (**PNLE**) and Respiratory Ther
 
 ## 4. Core User Journeys
 
-### 4.1 Student Pre-Registration & Receipt Upload
+### 4.1 Student Pre-Registration (V1 F2F Flow)
 1. Student visits `portal.mnrcdavao.com` and clicks **Continue with Google**.
 2. Completes Google OAuth 2.0 (PKCE). Backend issues shared 15m JWT + `HttpOnly` rotated refresh cookie on `Domain=.mnrcdavao.com`.
 3. Student selects Program (`PNLE` or `RTLE`) and an open F2F Batch (seeing dates, schedule, tuition, min downpayment, and remaining slots).
 4. Student fills academic/contact details, optional Latin Honors claim, and accepts the RA 10173 Data Privacy notice.
-5. Student submits → system generates `MNRC-YYYY-XXXX`, sets `status = 'pending'`, `payment_status = 'unpaid'`, and displays GCash/Bank payment instructions.
-6. Student uploads their downpayment or full payment screenshot + payment channel + reference number + amount paid → `payment_status` becomes `'for_verification'` and Pending Verification email is queued.
+5. Student submits → system generates `MNRC-YYYY-XXXX`, sets `status = 'pending'`, `payment_status = 'unpaid'`, enqueues the Pending Pre-Registration email, and displays Davao front-desk F2F payment instructions (present `MNRC-YYYY-XXXX` when paying cash, GCash, or bank transfer at the office).
+6. *(Phase 1.5 — Deferred)* Remote student receipt screenshot upload to private Cloudflare R2.
 
-### 4.2 Admin Verification & Synapse Unlock
-1. Staff/Admin signs in to `portal.mnrcdavao.com/admin`.
+### 4.2 Staff Desk, Admin Oversight & Synapse Unlock
+1. Staff/Admin signs in to `portal.mnrcdavao.com/staff/login`.
 2. Dashboard displays live KPIs:
    - Pre-registrations today
-   - Pending verifications count
+   - Pending / unpaid enrollments awaiting F2F payment
    - Confirmed enrollees per program & batch
    - Remaining slot capacity per open batch
-3. Staff filters/searches the TanStack Table verification queue by Program, Batch, Payment Status (`unpaid`, `for_verification`, `verified`, `flagged`), Application Status (`pending`, `approved`, `incomplete`), or free-text search (name, email, `MNRC-YYYY-XXXX`, payment ref).
-4. Staff clicks a receipt thumbnail → frontend requests a short-lived (5-minute) presigned R2 URL to inspect the receipt cleanly in a side drawer / modal alongside student details, balance ledger, and Latin Honors claim.
-5. Staff executes one of the audited actions:
-   - **1-Click Approve / Verify Payment:** Marks payment `verified`, recalculates `total_paid_centavos` & `balance_centavos`, unlocks Synapse (`enrollment.status = 'active'`), records `audit_logs` (`verified_by`, `verified_at`), and queues official confirmation email.
-   - **Confirm / Decline Latin Honors:** Applies batch's configured honors discount (or declines with note), recalculates balance, logs audit entry.
-   - **Flag / Request Re-upload:** Marks payment `flagged` with required note (`flag_reason`), sets unapproved enrollment to `incomplete` (or keeps already-active student `active` while marking `payment_status = 'flagged'`), emails student to re-upload.
-   - **Suspend / Revoke Access:** Sets `enrollment.status = 'suspended'` or `'revoked'` with mandatory reason; immediately drops the student from `sms.v_active_enrollments` so Synapse blocks access on next check.
-6. Staff exports filtered class rosters as **`.xlsx`** (`openpyxl`) or **`.csv`** for attendance sheets and accounting reconciliation.
+3. Staff filters/searches the TanStack Table enrollment queue by Program, Batch, Payment Status (`unpaid`, `for_verification`, `verified`, `flagged`), Application Status (`pending`, `approved`, `incomplete`, `suspended`, `revoked`), or free-text search (name, email, `MNRC-YYYY-XXXX`, OR/payment ref).
+4. Staff opens a student's detail drawer showing profile, batch contract, financial ledger, Latin Honors claim, and payment history.
+5. Staff/Admin executes audited actions (every mutation writes `before_state` / `after_state` to `sms.audit_logs` in the same transaction):
+   - **Record F2F Payment (`staff` | `admin`):** Enters payment type (`downpayment` | `installment` | `full_payment`), channel (`manual_cash` | `manual_gcash` | `manual_bank_transfer`), integer centavo amount, OR/reference number, and optional note. Atomically marks payment `verified`, recalculates `total_paid_centavos` & `balance_centavos`, **unlocks Synapse immediately** (`enrollment.status = 'active'`), reflects on the Student Dashboard, and queues official confirmation/receipt email.
+   - **Confirm / Decline Latin Honors (`staff` | `admin`):** Applies batch's configured honors discount (or declines with note) after offline graduation-program verification, recalculates balance, logs audit entry.
+   - **Flag Incomplete Application (`staff` | `admin`):** Marks unapproved enrollment `incomplete` with a note visible to the student.
+   - **Void Payment (`admin` only):** Non-destructive reversal (`status = 'voided'`, mandatory `void_reason`, `voided_by`, `voided_at`) that recalculates `total_paid_centavos` while preserving the original entry forever to prevent staff falsification.
+   - **Suspend / Revoke / Restore Access (`admin` only):** Sets `enrollment.status = 'suspended'`, `'revoked'`, or `'active'` with mandatory reason; immediately updates `sms.v_active_enrollments` so Synapse blocks/restores access on next check.
+   - **Audit Log Explorer (`admin` only):** Filter immutable `sms.audit_logs` by staff actor, student/enrollment, action, and date range with side-by-side `before_state` vs. `after_state` diffs, IP address, and timestamp.
+6. Staff exports filtered class rosters as **`.xlsx`** (`openpyxl`) or **`.csv`** for attendance sheets and accounting reconciliation (audited as `export.roster`).
 
 ### 4.3 Student Dashboard (Post-Submission & Ongoing)
-- **Status Banner:** Clear visual status (`Pending Payment`, `Under Verification`, `Action Required: Re-upload Receipt`, `Enrolled & Active`, `Suspended`).
+- **Status Banner:** Clear visual status (`Pending F2F Payment`, `Action Required / Incomplete`, `Enrolled & Active`, `Suspended`).
 - **Open Synapse CTA:** Direct button to `https://app.mnrcdavao.com` enabled immediately once `enrollment.status = 'active'` (seamless SSO via shared `.mnrcdavao.com` cookie).
-- **Financial Summary & Payment History:** Base tuition, Latin Honors status & confirmed discount, net tuition, total verified paid, remaining balance, and chronological payment ledger.
-- **Receipt Re-upload & Installments:** Inline re-upload flow for any `flagged` payment (showing staff's note) and **"Submit Installment Payment"** button while `balance_centavos > 0`.
+- **Live Financial Summary & Payment History:** Base tuition, Latin Honors status & confirmed discount, net tuition, total verified paid, remaining balance, and chronological staff-recorded payment ledger (with OR/reference numbers and dates) reflecting updates in real time.
+- **Davao Front-Desk Payment Instructions:** Displays `MNRC-YYYY-XXXX` reference number and F2F office payment guidance while `balance_centavos > 0`. *(Phase 1.5 adds remote receipt upload & flagged re-upload.)*
 - **Review Schedule & Announcements:** Batch-specific and center-wide schedule updates and pinned notices.
 
 ---
@@ -120,17 +123,17 @@ Matches the Mind's Nest landing page (`mnrcdavao.com`) for a cohesive institutio
   - Deep Navy: `#0B1F33` (primary typography, navigation, authoritative actions)
   - Burnished Gold: `#C9A148` (highlights, badges, active borders) / `#B88E32` (hover/accessible accent)
 - **Typography:** `Work Sans` (self-hosted or preloaded; tabular numerals `tabular-nums` for all currency amounts, slot counters, and reference IDs).
-- **Accessibility & Responsiveness:** Mobile-first student pre-registration & receipt upload (most students upload GCash screenshots from their phones); desktop-optimized dense TanStack Table + receipt side-drawer for staff verification speed.
+- **Accessibility & Responsiveness:** Mobile-first student pre-registration & dashboard (most students register from their phones); desktop-optimized dense TanStack Table + student/payment side-drawer and Admin Audit Diff viewer for staff speed.
 
 ---
 
-## 6. Phase 2 Roadmap (Schema-Ready, Deferred Implementation)
+## 6. Post-Launch Roadmap (Schema-Ready, Deferred Implementation)
 
-1. **PayMongo Automated Checkout (Pending KYC):**
+1. **Phase 1.5 — Remote Student Receipt Uploads (Cloudflare R2):**
+   - Enable `POST /student/enrollments/{id}/payments` (`Pillow` EXIF-stripped WebP → private Cloudflare R2) + 5-minute presigned receipt viewer in the staff drawer + flagged receipt re-upload workflow (uses the already-provisioned nullable `receipt_*` columns in `sms.payments`).
+2. **Phase 2 — PayMongo Automated Checkout (Pending KYC):**
    - PayMongo Checkout Sessions supporting GCash, Maya, and QRPh.
    - HMAC-SHA256 verified webhook endpoint writing directly into `sms.payments` using `idempotency_key` to prevent duplicate credits and automatically unlocking Synapse without manual review.
-2. **Batch Waitlists & Walk-in Cash Receipts:**
-   - Optional cash payment recording by front-desk staff using `channel = 'manual_cash'`.
 3. **Synapse Event Push (Optional):**
    - Outbox webhook job (`webhook.synapse_sync`) if Synapse later requires active push notifications in addition to querying `sms.v_active_enrollments`.
 
@@ -138,7 +141,7 @@ Matches the Mind's Nest landing page (`mnrcdavao.com`) for a cohesive institutio
 
 ## 7. Success Metrics (V1 Launch)
 
-- **Receipt Verification Turnaround:** Staff can inspect and approve/flag a receipt in `< 20 seconds` via 1-click actions and inline presigned preview.
-- **Zero Financial Discrepancies:** 100% centavo-accurate balance tracking verified by database constraints and audit logs.
-- **Seamless SSO:** Students verified in SMS can click **Open Synapse** and land authenticated in `app.mnrcdavao.com` without re-entering credentials.
+- **Front-Desk Recording Speed:** Staff can locate a student by `MNRC-YYYY-XXXX` or name and record a verified F2F payment (unlocking Synapse) in `< 20 seconds`.
+- **Zero Financial Discrepancies & Full Auditability:** 100% centavo-accurate balance tracking verified by database constraints, append-only `sms.payments` (no deletes), and transactional `before_state`/`after_state` `sms.audit_logs`.
+- **Seamless SSO:** Students activated in SMS can click **Open Synapse** and land authenticated in `app.mnrcdavao.com` without re-entering credentials.
 - **Operational Footprint:** Runs reliably alongside Synapse (~200 concurrent users) within `1 GB` RAM, `0.75` vCPU, and `5–10` PostgreSQL connections.

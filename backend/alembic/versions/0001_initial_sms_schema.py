@@ -19,7 +19,19 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    op.execute("CREATE SCHEMA IF NOT EXISTS sms")
+    op.execute(
+        """
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM information_schema.schemata WHERE schema_name = 'sms'
+            ) THEN
+                EXECUTE 'CREATE SCHEMA sms';
+            END IF;
+        END
+        $$
+        """
+    )
     op.execute(
         """
         CREATE SEQUENCE IF NOT EXISTS sms.enrollment_ref_seq

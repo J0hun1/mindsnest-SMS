@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/features/auth/AuthContext";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -40,8 +41,7 @@ export function OAuthCallbackPage() {
         setErrorMessage("Could not establish your session cookie. Please try signing in again.");
         return;
       }
-      const destination =
-        signedInUser.role === "student" ? safeTarget : "/admin";
+      const destination = signedInUser.role === "student" ? safeTarget : "/admin";
       navigate(destination, { replace: true });
     })();
 
@@ -51,23 +51,25 @@ export function OAuthCallbackPage() {
   }, [navigate, refreshSession, searchParams]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-cool-mist px-4 text-deep-navy">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-pure-white p-8 text-center shadow-xs">
+    <div className="flex min-h-screen items-center justify-center bg-mist-50 px-4 text-navy-900">
+      <div className="surface-card w-full max-w-md rounded-[20px] p-8 text-center">
         {errorMessage ? (
           <>
-            <h1 className="text-lg font-bold text-deep-navy">Sign-In Could Not Complete</h1>
-            <p className="mt-2 text-sm text-deep-navy-muted">{errorMessage}</p>
+            <h1 className="font-display text-xl font-semibold text-navy-900">
+              Sign-In Could Not Complete
+            </h1>
+            <p className="mt-2 text-sm text-navy-500">{errorMessage}</p>
             <Link
               to="/"
-              className="mt-6 inline-flex items-center justify-center rounded-lg bg-deep-navy px-5 py-2.5 text-sm font-semibold text-pure-white transition hover:bg-deep-navy-muted"
+              className="mt-6 inline-flex min-h-11 items-center justify-center rounded-full bg-navy-900 px-6 py-2.5 text-sm font-semibold text-white transition duration-150 hover:bg-navy-800"
             >
               Return to Portal
             </Link>
           </>
         ) : (
-          <div className="flex flex-col items-center gap-3 py-4">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-burnished-gold border-t-transparent" />
-            <p className="text-sm font-medium text-deep-navy">
+          <div className="space-y-4 py-2">
+            <Skeleton className="mx-auto h-6 w-48" />
+            <p className="text-sm font-medium text-navy-500">
               Completing your Mind&apos;s Nest sign-in…
             </p>
           </div>

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/features/auth/AuthContext";
 import type { UserRole } from "@/features/auth/types";
 
@@ -15,10 +16,14 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-cool-mist text-deep-navy">
-        <div className="flex items-center gap-3 rounded-xl border border-border bg-pure-white px-6 py-4 shadow-xs">
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-burnished-gold border-t-transparent" />
-          <span className="text-sm font-medium">Verifying your session…</span>
+      <div className="min-h-screen bg-mist-50 px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[1280px] space-y-6">
+          <Skeleton className="h-14 w-full rounded-2xl" />
+          <Skeleton className="h-44 w-full rounded-[20px]" />
+          <div className="grid gap-6 lg:grid-cols-12">
+            <Skeleton className="h-72 w-full rounded-[20px] lg:col-span-7" />
+            <Skeleton className="h-72 w-full rounded-[20px] lg:col-span-5" />
+          </div>
         </div>
       </div>
     );

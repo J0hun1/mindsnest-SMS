@@ -47,7 +47,12 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        connection.execute(text("CREATE SCHEMA IF NOT EXISTS sms"))
+        schema_exists = connection.execute(
+            text("SELECT 1 FROM information_schema.schemata WHERE schema_name = 'sms'")
+        ).scalar()
+        if not schema_exists:
+            connection.execute(text("CREATE SCHEMA sms"))
+        # Close SQLAlchemy 2.0's autobegin transaction so Alembic commits run_migrations()
         connection.commit()
 
         context.configure(
