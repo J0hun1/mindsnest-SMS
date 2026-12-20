@@ -129,3 +129,49 @@ export async function apiFetch<T>(path: string, init: ApiFetchOptions = {}): Pro
   }
   return (await response.json()) as T;
 }
+
+export async function apiFetchBlob(
+  path: string,
+): Promise<{ blob: Blob; contentDisposition: string | null }> {
+  const execute = async (tokenOverride?: string | null): Promise<Response> => {
+    const headers = new Headers();
+    const activeToken = tokenOverride !== undefined ? tokenOverride : inMemoryAccessToken;
+    if (activeToken) {
+      headers.set("Authorization", `Bearer ${activeToken}`);
+    }
+    return fetch(`${API_BASE_URL}${path}`, {
+      method: "GET",
+      headers,
+      credentials: "include",
+    });
+  };
+
+  let response = await execute();
+
+  if (response.status === 401) {
+    const renewedToken = await attemptSingleFlightRefresh();
+    if (renewedToken) {
+      response = await execute(renewedToken);
+    }
+  }
+
+  if (!response.ok) {
+    let payload: ApiErrorPayload | null = null;
+    try {
+      payload = (await response.json()) as ApiErrorPayload;
+    } catch {
+      // Non-JSON error response
+    }
+    throw new ApiError(
+      response.status,
+      payload?.error?.code ?? "REQUEST_FAILED",
+      payload?.error?.message ?? response.statusText,
+      payload?.error?.details,
+    );
+  }
+
+  return {
+    blob: await response.blob(),
+    contentDisposition: response.headers.get("content-disposition"),
+  };
+}

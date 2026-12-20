@@ -10,6 +10,7 @@ from sqlalchemy import CursorResult, text
 from app.core.config import settings
 from app.core.db import SessionLocal
 from app.core.logging import configure_logging
+from app.services.email import send_outbox_email
 
 logger = logging.getLogger("sms.worker.outbox")
 
@@ -84,9 +85,9 @@ def claim_next_batch(worker_id: str, batch_size: int) -> list[dict]:
 
 def dispatch_job(job: dict) -> None:
     """Execute a single outbox job (Resend emails / future webhooks)."""
-    job_type = job["job_type"]
-    if settings.email_dry_run and job_type.startswith("email."):
-        logger.info("[DRY-RUN] Skipping live Resend send for job %s (%s)", job["id"], job_type)
+    job_type = str(job["job_type"])
+    if job_type.startswith("email."):
+        send_outbox_email(job_type, job["payload"])
         return
     raise NotImplementedError(f"Handler for outbox job_type '{job_type}' not yet registered")
 
