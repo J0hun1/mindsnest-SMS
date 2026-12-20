@@ -1,9 +1,15 @@
+import io
+import json
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import create_access_token, hash_password
 from app.models.enrollment import Batch, Enrollment, Payment
 from app.models.operations import Announcement, AuditLog, OutboxJob
@@ -342,3 +348,206 @@ def test_student_announcements_scoped_to_enrolled_program_and_batch(
     assert resp.status_code == 200
     titles = [a["title"] for a in resp.json()]
     assert titles == ["Global Davao Notice", "PNLE Batch A Schedule"]
+
+
+def _make_png_bytes(color: tuple[int, int, int] = (11, 31, 51)) -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 64), color=color).save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def test_multipart_official_mnrc_preregistration_uploads_webp_and_creates_pending_payment(
+    client: TestClient,
+    db_session: Session,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "storage_backend", "local")
+    monkeypatch.setattr(settings, "local_upload_dir", str(tmp_path / "uploads"))
+
+    student, token = _create_student(db_session, email="juan@gmail.com", sub="sub-juan")
+    batch = _create_open_batch(db_session, code="PNLE-MULTIPART")
+
+    payload = {
+        "batch_id": str(batch.id),
+        "full_name": "dela cruz, juan b.",
+        "date_of_birth": "2003-05-14",
+        "complete_address": "Brgy. Poblacion, Davao City, Region XI",
+        "mobile_number": "09171234567",
+        "course_degree": "BS Nursing",
+        "school_name": "San Pedro College",
+        "graduation_year": 2026,
+        "exam_attempt_status": "first_timer",
+        "is_first_time_mnrc": True,
+        "latin_honors_claim": "none",
+        "referral_source": "Friend / MNRC Alumni Referral",
+        "referral_name": "Maria Clara",
+        "facebook_profile": "Juan Dela Cruz",
+        "facebook_link": "https://facebook.com/juandelacruz",
+        "emergency_contact_name": "Pedro Dela Cruz",
+        "emergency_contact_number": "09181234567",
+        "emergency_contact_relationship": "Father",
+        "review_phase": "full_review",
+        "preferred_payment_method": "bdo",
+        "initial_payment_amount_centavos": 500000,
+        "initial_payment_reference": "BDO-REF-998877",
+        "terms_accepted": True,
+        "dpa_consent_accepted": True,
+        "dpa_consent_version": "v1.0",
+    }
+
+    resp = client.post(
+        "/api/v1/student/enrollments",
+        headers={"Authorization": f"Bearer {token}"},
+        data={"payload": json.dumps(payload)},
+        files={
+            "id_photo": ("2x2.png", _make_png_bytes((11, 31, 51)), "image/png"),
+            "valid_id": ("gov_id.png", _make_png_bytes((201, 161, 72)), "image/png"),
+            "signature": ("sig.png", _make_png_bytes((255, 255, 255)), "image/png"),
+            "payment_proof": ("bdo_receipt.png", _make_png_bytes((21, 115, 78)), "image/png"),
+        },
+    )
+    assert resp.status_code == 201
+    body = resp.json()
+
+    assert body["payment_status"] == "for_verification"
+    assert body["review_phase"] == "full_review"
+    assert body["preferred_payment_method"] == "bdo"
+    assert body["has_signature"] is True
+    assert len(body["payments"]) == 1
+    assert body["payments"][0]["channel"] == "manual_bdo"
+    assert body["payments"][0]["status"] == "for_verification"
+    assert body["payments"][0]["amount_centavos"] == 500000
+    assert body["payments"][0]["reference_number"] == "BDO-REF-998877"
+
+    # Full name forced uppercase & profile documents converted to WebP on local private dir
+    db_session.refresh(student)
+    assert student.full_name == "DELA CRUZ, JUAN B."
+    profile = db_session.get(StudentProfile, student.id)
+    assert profile is not None
+    assert profile.id_photo_storage_key is not None
+    assert profile.id_photo_storage_key.endswith(".webp")
+    assert (tmp_path / "uploads" / profile.id_photo_storage_key).is_file()
+    assert profile.valid_id_storage_key is not None
+    assert (tmp_path / "uploads" / profile.valid_id_storage_key).is_file()
+
+
+def test_nle_bridging_phase_pricing_honorable_mention_and_rtle_guard(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    pnle_batch = _create_open_batch(db_session, code="PNLE-BRIDGE-T", program="PNLE")
+    rtle_batch = _create_open_batch(db_session, code="RTLE-BRIDGE-T", program="RTLE")
+
+    # 1. Online NLE Bridging Only -> ₱5,000 (500,000 centavos)
+    #    Currently enrolled students (124) pay ₱3,000 in person without online pre-reg.
+    _, tok_existing = _create_student(
+        db_session, email="existing-rn@gmail.com", sub="sub-existing-rn"
+    )
+    resp_existing = client.post(
+        "/api/v1/student/enrollments",
+        headers={"Authorization": f"Bearer {tok_existing}"},
+        json={
+            "batch_id": str(pnle_batch.id),
+            "full_name": "REYES, ANA M.",
+            "mobile_number": "09171110001",
+            "school_name": "San Pedro College",
+            "graduation_year": 2025,
+            "exam_attempt_status": "repeater",
+            "is_first_time_mnrc": False,
+            "review_phase": "bridging_only",
+            "latin_honors_claim": "honorable_mention",
+            "dpa_consent_accepted": True,
+        },
+    )
+    assert resp_existing.status_code == 201
+    existing_data = resp_existing.json()
+    assert existing_data["review_phase"] == "bridging_only"
+    assert existing_data["base_tuition_centavos"] == 500_000
+    assert existing_data["latin_honors_claim"] == "honorable_mention"
+    assert existing_data["latin_honors_status"] == "pending"
+    assert existing_data["discount_centavos"] == 0
+
+    # 2. New student choosing NLE Bridging Only -> ₱5,000 (500,000 centavos)
+    _, tok_new = _create_student(db_session, email="new-rn@gmail.com", sub="sub-new-rn")
+    resp_new = client.post(
+        "/api/v1/student/enrollments",
+        headers={"Authorization": f"Bearer {tok_new}"},
+        json={
+            "batch_id": str(pnle_batch.id),
+            "full_name": "SANTOS, MARK C.",
+            "mobile_number": "09171110002",
+            "school_name": "Ateneo de Davao University",
+            "graduation_year": 2026,
+            "exam_attempt_status": "first_timer",
+            "is_first_time_mnrc": True,
+            "review_phase": "bridging_only",
+            "latin_honors_claim": "none",
+            "dpa_consent_accepted": True,
+        },
+    )
+    assert resp_new.status_code == 201
+    assert resp_new.json()["base_tuition_centavos"] == 500_000
+
+    # 3. New student choosing Bridging + Reinforcement + Final Coaching -> ₱15,000
+    _, tok_pkg = _create_student(db_session, email="pkg-rn@gmail.com", sub="sub-pkg-rn")
+    resp_pkg = client.post(
+        "/api/v1/student/enrollments",
+        headers={"Authorization": f"Bearer {tok_pkg}"},
+        json={
+            "batch_id": str(pnle_batch.id),
+            "full_name": "CRUZ, CLAIRE D.",
+            "mobile_number": "09171110003",
+            "school_name": "Brokenshire College",
+            "graduation_year": 2026,
+            "exam_attempt_status": "first_timer",
+            "is_first_time_mnrc": True,
+            "review_phase": "bridging_package",
+            "latin_honors_claim": "none",
+            "dpa_consent_accepted": True,
+        },
+    )
+    assert resp_pkg.status_code == 201
+    assert resp_pkg.json()["base_tuition_centavos"] == 1_500_000
+
+    # 4. Final Coaching Only -> ₱6,000
+    _, tok_fc = _create_student(db_session, email="fc-rt@gmail.com", sub="sub-fc-rt")
+    resp_fc = client.post(
+        "/api/v1/student/enrollments",
+        headers={"Authorization": f"Bearer {tok_fc}"},
+        json={
+            "batch_id": str(rtle_batch.id),
+            "full_name": "LIM, CARLO E.",
+            "mobile_number": "09171110004",
+            "school_name": "Davao Doctors College",
+            "graduation_year": 2026,
+            "exam_attempt_status": "first_timer",
+            "is_first_time_mnrc": True,
+            "review_phase": "final_coaching",
+            "latin_honors_claim": "none",
+            "dpa_consent_accepted": True,
+        },
+    )
+    assert resp_fc.status_code == 201
+    assert resp_fc.json()["base_tuition_centavos"] == 600_000
+
+    # 5. RTLE cannot select NLE Bridging phases -> 400 INVALID_REVIEW_PHASE
+    _, tok_bad = _create_student(db_session, email="bad-rt@gmail.com", sub="sub-bad-rt")
+    resp_bad = client.post(
+        "/api/v1/student/enrollments",
+        headers={"Authorization": f"Bearer {tok_bad}"},
+        json={
+            "batch_id": str(rtle_batch.id),
+            "full_name": "TAN, PAOLO F.",
+            "mobile_number": "09171110005",
+            "school_name": "Davao Doctors College",
+            "graduation_year": 2026,
+            "exam_attempt_status": "first_timer",
+            "is_first_time_mnrc": True,
+            "review_phase": "bridging_only",
+            "latin_honors_claim": "none",
+            "dpa_consent_accepted": True,
+        },
+    )
+    assert resp_bad.status_code == 400
+    assert resp_bad.json()["error"]["code"] == "INVALID_REVIEW_PHASE"

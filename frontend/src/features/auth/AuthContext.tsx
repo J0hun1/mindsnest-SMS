@@ -23,38 +23,59 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// Module-level single-flight promise prevents React 19 <StrictMode> double-mounts
+// or concurrent callers from sending two /auth/refresh calls with the same rotated cookie.
+let sessionRefreshInFlight: Promise<AuthTokenResponse | null> | null = null;
+
+async function fetchRefreshedSession(): Promise<AuthTokenResponse | null> {
+  if (sessionRefreshInFlight) {
+    return sessionRefreshInFlight;
+  }
+  sessionRefreshInFlight = apiFetch<AuthTokenResponse>("/auth/refresh", {
+    method: "POST",
+    skipAuthRefresh: true,
+  })
+    .catch(() => null)
+    .finally(() => {
+      sessionRefreshInFlight = null;
+    });
+  return sessionRefreshInFlight;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const refreshSession = useCallback(async (): Promise<AuthUser | null> => {
-    try {
-      const data = await apiFetch<AuthTokenResponse>("/auth/refresh", {
-        method: "POST",
-        skipAuthRefresh: true,
-      });
-      setAccessToken(data.access_token);
-      setUser(data.user);
-      return data.user;
-    } catch {
+    const data = await fetchRefreshedSession();
+    if (!data) {
       setAccessToken(null);
       setUser(null);
       return null;
     }
+    setAccessToken(data.access_token);
+    setUser(data.user);
+    return data.user;
   }, []);
 
   useEffect(() => {
     let active = true;
     (async () => {
-      await refreshSession();
-      if (active) {
-        setIsLoading(false);
+      const data = await fetchRefreshedSession();
+      if (!active) return;
+      if (data) {
+        setAccessToken(data.access_token);
+        setUser(data.user);
+      } else {
+        setAccessToken(null);
+        setUser(null);
       }
+      setIsLoading(false);
     })();
     return () => {
       active = false;
     };
-  }, [refreshSession]);
+  }, []);
 
   const loginWithPassword = useCallback(
     async (email: string, password: string): Promise<AuthUser> => {

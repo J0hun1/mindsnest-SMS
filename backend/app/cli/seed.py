@@ -23,38 +23,40 @@ DEFAULT_BATCHES = (
     {
         "code": "PNLE-2027-MAY-B1",
         "program": "PNLE",
-        "name": "PNLE May 2027",
+        "name": "Nursing Review Program",
         "modality": "F2F",
         "capacity": 200,
-        "tuition_centavos": 1800000,  # ₱18,000.00
-        "min_downpayment_centavos": 500000,  # ₱5,000.00
-        "cum_laude_discount_centavos": 200000,  # ₱2,000.00
-        "magna_cum_laude_discount_centavos": 400000,  # ₱4,000.00
-        "summa_cum_laude_discount_centavos": 600000,  # ₱6,000.00
-        "start_date": date(2027, 1, 11),
-        "end_date": date(2027, 5, 15),
-        "access_expires_at": datetime(2027, 5, 31, 15, 59, 59, tzinfo=UTC),
-        "schedule_summary": None,
+        "tuition_centavos": 2550000,  # ₱25,500.00 (Full Package; Final Coaching Included)
+        "min_downpayment_centavos": 500000,  # ₱5,000.00 (Registration Fee)
+        "cum_laude_discount_centavos": 510000,  # 20% off ₱25,500
+        "magna_cum_laude_discount_centavos": 765000,  # 30% off ₱25,500
+        "summa_cum_laude_discount_centavos": 1275000,  # 50% off ₱25,500
+        "start_date": date(2026, 10, 1),
+        "end_date": date(2027, 5, 14),
+        "access_expires_at": datetime(2027, 5, 20, 15, 59, 59, tzinfo=UTC),
+        "schedule_summary": "NLE Exam: May 17–18, 2027",
         "is_open_for_registration": True,
     },
     {
         "code": "RTLE-2027-FEB-B1",
         "program": "RTLE",
-        "name": "RTLE February 2027",
+        "name": "Respiratory Therapy Review Program",
         "modality": "F2F",
         "capacity": 200,
-        "tuition_centavos": 1600000,  # ₱16,000.00
-        "min_downpayment_centavos": 500000,  # ₱5,000.00
-        "cum_laude_discount_centavos": 200000,
-        "magna_cum_laude_discount_centavos": 400000,
-        "summa_cum_laude_discount_centavos": 600000,
-        "start_date": date(2027, 1, 4),
-        "end_date": date(2027, 2, 20),
-        "access_expires_at": datetime(2027, 2, 28, 15, 59, 59, tzinfo=UTC),
-        "schedule_summary": None,
+        "tuition_centavos": 2550000,  # ₱25,500.00 (Full Package; Final Coaching Included)
+        "min_downpayment_centavos": 500000,  # ₱5,000.00 (Registration Fee)
+        "cum_laude_discount_centavos": 510000,  # 20% off ₱25,500
+        "magna_cum_laude_discount_centavos": 765000,  # 30% off ₱25,500
+        "summa_cum_laude_discount_centavos": 1275000,  # 50% off ₱25,500
+        "start_date": date(2026, 9, 30),
+        "end_date": date(2027, 2, 1),
+        "access_expires_at": datetime(2027, 2, 7, 15, 59, 59, tzinfo=UTC),
+        "schedule_summary": "LERT Exam: February 4–5, 2027",
         "is_open_for_registration": True,
     },
 )
+
+RETIRED_BATCH_CODES = ("PNLE-2027-BRIDGING",)
 
 
 def seed_admin() -> None:
@@ -116,11 +118,24 @@ def seed_batches(*, sync_existing: bool = False) -> None:
                 if sync_existing:
                     existing.name = spec["name"]  # type: ignore[assignment]
                     existing.capacity = spec["capacity"]  # type: ignore[assignment]
+                    existing.tuition_centavos = spec["tuition_centavos"]  # type: ignore[assignment]
+                    existing.min_downpayment_centavos = spec["min_downpayment_centavos"]  # type: ignore[assignment]
+                    existing.cum_laude_discount_centavos = spec["cum_laude_discount_centavos"]  # type: ignore[assignment]
+                    existing.magna_cum_laude_discount_centavos = spec[
+                        "magna_cum_laude_discount_centavos"
+                    ]  # type: ignore[assignment]
+                    existing.summa_cum_laude_discount_centavos = spec[
+                        "summa_cum_laude_discount_centavos"
+                    ]  # type: ignore[assignment]
+                    existing.start_date = spec["start_date"]  # type: ignore[assignment]
+                    existing.end_date = spec["end_date"]  # type: ignore[assignment]
+                    existing.access_expires_at = spec["access_expires_at"]  # type: ignore[assignment]
                     existing.schedule_summary = spec["schedule_summary"]  # type: ignore[assignment]
                     db.commit()
                     print(
                         f"[UPDATED] Batch: {existing.code} "
-                        f"(cap={existing.capacity}, schedule={existing.schedule_summary})"
+                        f"({existing.start_date} to {existing.end_date}, "
+                        f"tuition={existing.tuition_centavos}, cap={existing.capacity})"
                     )
                 else:
                     print(f"[OK] Batch already exists: {existing.code}")
@@ -129,6 +144,14 @@ def seed_batches(*, sync_existing: bool = False) -> None:
             db.add(batch)
             db.commit()
             print(f"[CREATED] Batch: {batch.code} ({batch.program}, cap={batch.capacity})")
+
+        if sync_existing:
+            for retired_code in RETIRED_BATCH_CODES:
+                retired = db.scalar(select(Batch).where(Batch.code == retired_code))
+                if retired is not None and retired.is_open_for_registration:
+                    retired.is_open_for_registration = False
+                    db.commit()
+                    print(f"[CLOSED] Retired standalone batch: {retired.code}")
 
 
 def seed_announcements() -> None:

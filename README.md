@@ -1,6 +1,6 @@
 # Mind's Nest SMS — Student Management System & Pre-Registration Portal
 
-Official Student Management System and Face-to-Face (F2F) Pre-Registration Portal for **Mind's Nest Review Center Davao** (Nursing **PNLE** & Respiratory Therapy **RTLE**, Est. 2009), deployed at **`portal.mnrcdavao.com`** and tightly integrated with the **Synapse Adaptive Review Platform** (`app.mnrcdavao.com`).
+Official Student Management System and Face-to-Face (F2F) Pre-Registration Portal for **Mind's Nest Review Center Davao** (Nursing **PNLE** & Respiratory Therapy **RTLE**, Est. 2009), deployed at **`student.mnrcdavao.com`** and tightly integrated with the **Synapse Adaptive Review Platform** (`app.mnrcdavao.com`).
 
 ---
 
@@ -32,6 +32,7 @@ Official Student Management System and Face-to-Face (F2F) Pre-Registration Porta
 | Document | Purpose |
 | :--- | :--- |
 | [`docs/PRD.md`](docs/PRD.md) | Product requirements, user roles, confirmed business rules, and V1/Phase 2 scope |
+| [`docs/PRICING_AND_SEASON_STRUCTURE.md`](docs/PRICING_AND_SEASON_STRUCTURE.md) | Official MNRC tuition, 3-phase review season model, NLE Bridging rates, discounts & bank accounts |
 | [`docs/TECH_STACK.md`](docs/TECH_STACK.md) | Locked frontend/backend/infra stack, Synapse parity, versions, and prohibited dependencies |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System topology, SSO & Synapse integration contract, transactional flows, and security model |
 | [`docs/SCHEMA.md`](docs/SCHEMA.md) | Exact PostgreSQL `sms` schema (tables, constraints, indexes, `sms.v_active_enrollments` view) |

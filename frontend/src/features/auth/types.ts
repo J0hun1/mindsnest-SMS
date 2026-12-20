@@ -4,6 +4,16 @@ export interface StudentProfile {
   mobile_number: string;
   school_name: string;
   graduation_year: number;
+  date_of_birth: string | null;
+  complete_address: string | null;
+  course_degree: string | null;
+  facebook_profile: string | null;
+  facebook_link: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_number: string | null;
+  emergency_contact_relationship: string | null;
+  has_id_photo: boolean;
+  has_valid_id: boolean;
 }
 
 export interface AuthUser {

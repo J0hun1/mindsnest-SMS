@@ -88,9 +88,24 @@ def has_active_synapse_access(db: Session, user_id: UUID) -> bool:
 
 
 def build_user_out(db: Session, user: User) -> UserOut:
+    profile = user.student_profile
     profile_out = (
-        StudentProfileOut.model_validate(user.student_profile)
-        if user.student_profile is not None
+        StudentProfileOut(
+            mobile_number=profile.mobile_number,
+            school_name=profile.school_name,
+            graduation_year=profile.graduation_year,
+            date_of_birth=profile.date_of_birth,
+            complete_address=profile.complete_address,
+            course_degree=profile.course_degree,
+            facebook_profile=profile.facebook_profile,
+            facebook_link=profile.facebook_link,
+            emergency_contact_name=profile.emergency_contact_name,
+            emergency_contact_number=profile.emergency_contact_number,
+            emergency_contact_relationship=profile.emergency_contact_relationship,
+            has_id_photo=bool(profile.id_photo_storage_key),
+            has_valid_id=bool(profile.valid_id_storage_key),
+        )
+        if profile is not None
         else None
     )
     return UserOut(

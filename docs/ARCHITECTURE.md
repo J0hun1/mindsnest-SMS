@@ -9,8 +9,8 @@ flowchart LR
     Browser["Browser (Student / Staff)"] -->|HTTPS| Caddy["Caddy Reverse Proxy\n(TLS + Static Files)"]
 
     Caddy -->|"mnrcdavao.com"| Landing["Static Astro Site"]
-    Caddy -->|"portal.mnrcdavao.com/*"| SMSStatic["SMS React 19 SPA\n(Static dist/ via Caddy)"]
-    Caddy -->|"portal.mnrcdavao.com/api/*"| SMSApi["sms-api\nFastAPI + Uvicorn (Python 3.12)"]
+    Caddy -->|"student.mnrcdavao.com/*"| SMSStatic["SMS React 19 SPA\n(Static dist/ via Caddy)"]
+    Caddy -->|"student.mnrcdavao.com/api/*"| SMSApi["sms-api\nFastAPI + Uvicorn (Python 3.12)"]
     Caddy -->|"app.mnrcdavao.com"| Synapse["Synapse Adaptive PWA + API"]
 
     SMSApi -->|"SQLAlchemy 2.0 (sync)\nschema: sms (pool 5-8)"| PG[("Shared PostgreSQL 16\npublic (Synapse) | sms (SMS)")]
@@ -51,7 +51,7 @@ flowchart LR
 ## 3. Shared Authentication & Synapse Integration Contract
 
 ### 3.1 Single Shared Login Across `.mnrcdavao.com`
-Both `portal.mnrcdavao.com` (SMS) and `app.mnrcdavao.com` (Synapse) share a common authentication contract:
+Both `student.mnrcdavao.com` (SMS) and `app.mnrcdavao.com` (Synapse) share a common authentication contract:
 
 - **Student Login (Google OAuth 2.0 + PKCE):**
   - Scopes requested: `openid email profile` ONLY (minimal PII).
@@ -161,7 +161,7 @@ Inside a single SQLAlchemy transaction:
 | **Receipt PII Exposure** | R2 bucket is strictly private (no public URLs). Staff view receipts via 5-minute presigned GET URLs generated only after RBAC verification (`staff` / `admin`) or student ownership check (`student` viewing own receipt). |
 | **Malicious File Uploads** | Strict 10 MB size cap, Pillow image verification, re-encoding to WebP (eliminates polyglot/embedded payloads and strips EXIF metadata), random UUID R2 keys (no user-supplied filenames). |
 | **Privilege Escalation** | Explicit FastAPI dependency guards (`require_role("staff", "admin")`, `require_role("admin")`), server-side ownership checks on all `/student/*` endpoints. |
-| **CSRF / Cookie Theft** | `HttpOnly; Secure; SameSite=Lax` refresh cookie; short-lived 15m Bearer JWT for API mutations; strict CORS allowlist (`https://portal.mnrcdavao.com`, `https://app.mnrcdavao.com`). |
+| **CSRF / Cookie Theft** | `HttpOnly; Secure; SameSite=Lax` refresh cookie; short-lived 15m Bearer JWT for API mutations; strict CORS allowlist (`https://student.mnrcdavao.com`, `https://app.mnrcdavao.com`). |
 | **Financial Tampering** | Integer `*_centavos` columns, Postgres `CHECK` constraints (`>= 0`), generated columns for `net_tuition_centavos` & `balance_centavos`, immutable `audit_logs`, server-side balance recomputation from verified payments. |
 | **Duplicate Webhook Credits (Phase 2)** | PayMongo HMAC-SHA256 signature verification + `UNIQUE (idempotency_key)` on `sms.payments`. |
 | **Brute-Force Staff Login** | Argon2id password hashing + per-IP/account rate limiting on `/api/v1/auth/login`. |

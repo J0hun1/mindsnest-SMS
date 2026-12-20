@@ -13,11 +13,11 @@ web
 
 ## Product Purpose
 
-Replace spreadsheet and messenger intake with a single institutional portal (`portal.mnrcdavao.com`) that captures F2F pre-registrations with RA 10173 Data Privacy consent, tracks tuition/installments in an immutable centavo-accurate ledger, and unlocks the Synapse Adaptive Review Platform (`app.mnrcdavao.com`) immediately once a downpayment or full payment is verified.
+Replace spreadsheet and messenger intake with a single institutional portal (`student.mnrcdavao.com`) that captures F2F pre-registrations with RA 10173 Data Privacy consent, tracks tuition/installments in an immutable centavo-accurate ledger, and unlocks the Synapse Adaptive Review Platform (`app.mnrcdavao.com`) immediately once a downpayment or full payment is verified.
 
 ## Positioning
 
-Unified F2F licensure review enrollment and adaptive platform access for Mind's Nest Review Center Davao (Est. 2009): one Google login across `portal.mnrcdavao.com` and `app.mnrcdavao.com`, zero document-upload friction (no TOR/diploma/ID uploads), and instant Synapse unlock driven by a read-only PostgreSQL entitlement view (`sms.v_active_enrollments`).
+Unified F2F licensure review enrollment and adaptive platform access for Mind's Nest Review Center Davao (Est. 2009): one Google login across `student.mnrcdavao.com` and `app.mnrcdavao.com`, zero document-upload friction (no TOR/diploma/ID uploads), and instant Synapse unlock driven by a read-only PostgreSQL entitlement view (`sms.v_active_enrollments`).
 
 ## Operating Context
 
@@ -34,7 +34,7 @@ Unified F2F licensure review enrollment and adaptive platform access for Mind's 
 
 ## Brand Commitments
 
-- Unified editorial minimalism across `mnrcdavao.com`, `portal.mnrcdavao.com`, and `app.mnrcdavao.com` defined in `docs/DESIGN.md`.
+- Unified editorial minimalism across `mnrcdavao.com`, `student.mnrcdavao.com`, and `app.mnrcdavao.com` defined in `docs/DESIGN.md`.
 - Palette: Pure White (`#FFFFFF`), Cool Mist (`#F6F8FB`), Deep Maritime Navy (`#0B1F33`), Burnished Gold (`#B88E32` / `#C9A148`), semantic Emerald/Gold/Crimson ledger states.
 - Typography: Newsreader (editorial serif) paired with Work Sans (UI body & `tabular-nums` financial metrics).
 

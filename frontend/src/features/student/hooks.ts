@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api";
 import type {
-  PreRegistrationPayload,
+  PreRegistrationSubmission,
   StudentAnnouncement,
   StudentEnrollment,
 } from "@/features/student/types";
@@ -26,11 +26,26 @@ export function useStudentAnnouncements() {
 export function useCreateEnrollment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: PreRegistrationPayload) =>
-      apiFetch<StudentEnrollment>("/student/enrollments", {
+    mutationFn: ({
+      payload,
+      idPhoto,
+      validId,
+      signature,
+      paymentProof,
+    }: PreRegistrationSubmission) => {
+      const formData = new FormData();
+      formData.append("payload", JSON.stringify(payload));
+      formData.append("id_photo", idPhoto);
+      formData.append("valid_id", validId);
+      formData.append("signature", signature);
+      if (paymentProof) {
+        formData.append("payment_proof", paymentProof);
+      }
+      return apiFetch<StudentEnrollment>("/student/enrollments", {
         method: "POST",
-        body: JSON.stringify(payload),
-      }),
+        body: formData,
+      });
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["student", "enrollments"] });
       void queryClient.invalidateQueries({ queryKey: ["student", "announcements"] });

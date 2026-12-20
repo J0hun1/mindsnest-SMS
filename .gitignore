@@ -37,6 +37,7 @@ yarn-debug.log*
 *.sql.gz
 tmp/
 uploads/
+var/
 exports/
 
 # OS & Editors

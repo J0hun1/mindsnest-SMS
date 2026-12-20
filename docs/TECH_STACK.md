@@ -1,6 +1,6 @@
 # Technology Stack & Dependency Governance — Mind's Nest SMS
 
-This document is the single source of truth for **locked technologies, target versions, Synapse parity, and explicitly prohibited dependencies** for **Mind's Nest SMS** (`portal.mnrcdavao.com`).
+This document is the single source of truth for **locked technologies, target versions, Synapse parity, and explicitly prohibited dependencies** for **Mind's Nest SMS** (`student.mnrcdavao.com`).
 
 Every choice below is constrained by two hard requirements:
 1. **Stack Parity with Synapse** (`app.mnrcdavao.com`) to minimize context switching and share auth/DB patterns.
@@ -51,7 +51,7 @@ Runs as two lightweight containers built from a single Python image (`sms-api` `
 | :--- | :--- | :--- |
 | **Database** | Shared PostgreSQL `16` | Owns `sms` schema; exposes read-only `sms.v_active_enrollments` to Synapse |
 | **Background Jobs** | Postgres Transactional Outbox (`sms.outbox_jobs`) | `SELECT ... FOR UPDATE SKIP LOCKED` worker — zero Redis/Celery overhead |
-| **Reverse Proxy & TLS** | Shared **Caddy** | Serves `portal.mnrcdavao.com` static SPA + proxies `/api/*` to `mnrc-sms-api:8000` |
+| **Reverse Proxy & TLS** | Shared **Caddy** | Serves `student.mnrcdavao.com` static SPA + proxies `/api/*` to `mnrc-sms-api:8000` |
 | **Containerization** | Docker + Docker Compose on external `mnrc-net` | Strict `mem_limit`, `cpus`, and `json-file` log rotation (`10m` x `3`) |
 | **Object Storage** | **Cloudflare R2** (private bucket) | Zero egress fees; private-only access via short-lived presigned URLs |
 | **Identity Provider** | **Google OAuth 2.0** (PKCE) | Basic scopes `openid email profile` only, keyed by immutable `sub` |

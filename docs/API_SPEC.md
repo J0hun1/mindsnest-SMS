@@ -1,6 +1,6 @@
 # API Specification — Mind's Nest SMS
 
-**Base URL (Production):** `https://portal.mnrcdavao.com/api/v1`
+**Base URL (Production):** `https://student.mnrcdavao.com/api/v1`
 **Base URL (Local Dev):** `http://localhost:8001/api/v1`
 **Format:** JSON (`application/json`), except receipt uploads (`multipart/form-data`) and roster exports (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` / `text/csv`).
 **Money Convention:** All request and response monetary fields are integers suffixed with `_centavos` (`₱1,000.00 = 100000`).

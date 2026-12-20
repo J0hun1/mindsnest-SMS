@@ -1,6 +1,6 @@
 # Product Requirements Document (PRD) — Mind's Nest SMS
 
-**Product:** Mind's Nest Student Management System & Pre-Registration Portal (`portal.mnrcdavao.com`)
+**Product:** Mind's Nest Student Management System & Pre-Registration Portal (`student.mnrcdavao.com`)
 **Organization:** Mind's Nest Review Center Davao (PNLE & RTLE, Est. 2009)
 **Version:** 1.0 (Milestone 0 Baseline)
 **Status:** Draft for Review
@@ -15,7 +15,7 @@ Mind's Nest Review Center Davao prepares Nursing (**PNLE**) and Respiratory Ther
 1. Captures student F2F pre-registrations, Data Privacy Act (RA 10173) consent, and generates unique `MNRC-YYYY-XXXX` reference numbers.
 2. Tracks tuition, Latin Honors discounts, downpayments, installments, and remaining balances in an immutable, centavo-accurate financial ledger recorded by Davao front-desk staff (with full Admin anti-falsification auditing).
 3. Empowers review center staff with a high-speed enrollment desk that **unlocks the Synapse Adaptive Review Platform** (`app.mnrcdavao.com`) immediately upon recording a student's F2F downpayment or full payment.
-4. Provides students with a single shared login across `portal.mnrcdavao.com` and `app.mnrcdavao.com`, live staff-updated payment history & remaining balance, review schedules, and announcements.
+4. Provides students with a single shared login across `student.mnrcdavao.com` and `app.mnrcdavao.com`, live staff-updated payment history & remaining balance, review schedules, and announcements.
 
 ### Non-Goals (V1 Launch)
 - Online, hybrid, or self-paced review modalities (**F2F only**).
@@ -80,7 +80,7 @@ Mind's Nest Review Center Davao prepares Nursing (**PNLE**) and Respiratory Ther
 ## 4. Core User Journeys
 
 ### 4.1 Student Pre-Registration (V1 F2F Flow)
-1. Student visits `portal.mnrcdavao.com` and clicks **Continue with Google**.
+1. Student visits `student.mnrcdavao.com` and clicks **Continue with Google**.
 2. Completes Google OAuth 2.0 (PKCE). Backend issues shared 15m JWT + `HttpOnly` rotated refresh cookie on `Domain=.mnrcdavao.com`.
 3. Student selects Program (`PNLE` or `RTLE`) and an open F2F Batch (seeing dates, schedule, tuition, min downpayment, and remaining slots).
 4. Student fills academic/contact details, optional Latin Honors claim, and accepts the RA 10173 Data Privacy notice.
@@ -88,7 +88,7 @@ Mind's Nest Review Center Davao prepares Nursing (**PNLE**) and Respiratory Ther
 6. *(Phase 1.5 — Deferred)* Remote student receipt screenshot upload to private Cloudflare R2.
 
 ### 4.2 Staff Desk, Admin Oversight & Synapse Unlock
-1. Staff/Admin signs in to `portal.mnrcdavao.com/staff/login`.
+1. Staff/Admin signs in to `student.mnrcdavao.com/staff/login`.
 2. Dashboard displays live KPIs:
    - Pre-registrations today
    - Pending / unpaid enrollments awaiting F2F payment

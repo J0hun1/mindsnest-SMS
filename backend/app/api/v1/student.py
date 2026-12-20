@@ -2,7 +2,11 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, status
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile as StarletteUploadFile
 
 from app.api.deps import RequireAuthenticated
 from app.core.db import get_db
@@ -17,22 +21,58 @@ from app.services.student import (
 router = APIRouter(prefix="/student", tags=["Student Portal"])
 
 
+def _extract_upload(value: object) -> StarletteUploadFile | None:
+    if isinstance(value, StarletteUploadFile):
+        return value
+    return None
+
+
 @router.post(
     "/enrollments",
     response_model=EnrollmentOut,
     status_code=status.HTTP_201_CREATED,
 )
-def submit_preregistration(
-    payload: PreRegistrationCreate,
+async def submit_preregistration(
     request: Request,
     current_user: RequireAuthenticated,
     db: Annotated[Session, Depends(get_db)],
 ) -> EnrollmentOut:
-    return create_student_enrollment(
+    """Accept official MNRC pre-registration as either multipart/form-data or application/json."""
+    content_type = request.headers.get("content-type", "").lower()
+    id_photo: StarletteUploadFile | None = None
+    valid_id: StarletteUploadFile | None = None
+    signature: StarletteUploadFile | None = None
+    payment_proof: StarletteUploadFile | None = None
+
+    try:
+        if content_type.startswith("multipart/form-data"):
+            form = await request.form()
+            raw_payload = form.get("payload")
+            if not isinstance(raw_payload, str):
+                raise RequestValidationError(
+                    [{"loc": ("body", "payload"), "msg": "Missing JSON payload field."}]
+                )
+            payload = PreRegistrationCreate.model_validate_json(raw_payload)
+            id_photo = _extract_upload(form.get("id_photo"))
+            valid_id = _extract_upload(form.get("valid_id"))
+            signature = _extract_upload(form.get("signature"))
+            payment_proof = _extract_upload(form.get("payment_proof"))
+        else:
+            raw_body = await request.body()
+            payload = PreRegistrationCreate.model_validate_json(raw_body)
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors()) from exc
+
+    return await run_in_threadpool(
+        create_student_enrollment,
         db,
         user=current_user,
         payload=payload,
         request=request,
+        id_photo=id_photo,
+        valid_id=valid_id,
+        signature=signature,
+        payment_proof=payment_proof,
     )
 
 

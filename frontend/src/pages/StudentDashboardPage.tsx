@@ -20,9 +20,14 @@ import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
 import { useAuth } from "@/features/auth/AuthContext";
 import { PreRegistrationForm } from "@/features/student/PreRegistrationForm";
 import { useStudentAnnouncements, useStudentEnrollments } from "@/features/student/hooks";
+import {
+  HONORS_LABELS,
+  MNRC_PAYMENT_CHANNELS,
+  MNRC_PRICING_CENTAVOS,
+  REVIEW_PHASE_LABELS,
+} from "@/features/student/mnrcPricing";
 import type {
   EnrollmentStatus,
-  LatinHonorsClaim,
   LatinHonorsStatus,
   PaymentChannel,
   PaymentItemStatus,
@@ -80,13 +85,6 @@ const STATUS_META: Record<
   },
 };
 
-const HONORS_LABELS: Record<LatinHonorsClaim, string> = {
-  none: "None",
-  cum_laude: "Cum Laude",
-  magna_cum_laude: "Magna Cum Laude",
-  summa_cum_laude: "Summa Cum Laude",
-};
-
 const HONORS_STATUS_META: Record<LatinHonorsStatus, { label: string; tone: BadgeTone }> = {
   not_applicable: { label: "Not Claimed", tone: "neutral" },
   pending: { label: "Pending Offline Verification", tone: "gold" },
@@ -95,8 +93,10 @@ const HONORS_STATUS_META: Record<LatinHonorsStatus, { label: string; tone: Badge
 };
 
 const CHANNEL_LABELS: Record<PaymentChannel, string> = {
-  manual_cash: "Cash (F2F)",
-  manual_gcash: "GCash (F2F)",
+  manual_cash: "Cash / Walk-In",
+  manual_gcash: "GCash",
+  manual_bdo: "BDO",
+  manual_security_bank: "Security Bank",
   manual_bank_transfer: "Bank Transfer",
   paymongo_gcash: "PayMongo GCash",
   paymongo_maya: "PayMongo Maya",
@@ -379,8 +379,8 @@ export function StudentDashboardPage() {
                         Tuition &amp; Payment Ledger
                       </h2>
                       <p className="mt-1 text-[13px] text-navy-500">
-                        {activeEnrollment.batch.name} · Updated automatically when Davao staff
-                        posts your payment.
+                        {activeEnrollment.batch.name} ·{" "}
+                        {REVIEW_PHASE_LABELS[activeEnrollment.review_phase]}
                       </p>
                     </div>
                     <StatusBadge
@@ -590,17 +590,20 @@ export function StudentDashboardPage() {
                 {activeEnrollment.balance_centavos > 0 && (
                   <section className="surface-card rounded-[20px] p-5 sm:p-6">
                     <h2 className="font-display text-lg font-semibold text-navy-900">
-                      Face-to-Face Payment Guide
+                      Step 3: Secure Your Slot
                     </h2>
                     <p className="mt-1 text-[13px] leading-relaxed text-navy-500">
-                      All V1 review payments are processed in person at our Davao Main Campus.
-                      No screenshot upload is needed — staff posts your Official Receipt
-                      directly to this portal.
+                      Pay the{" "}
+                      <strong className="tnum text-navy-900">
+                        {formatCentavosToPHP(MNRC_PRICING_CENTAVOS.registrationFee)}
+                      </strong>{" "}
+                      Registration Fee (deductible &amp; non-refundable) via our official
+                      channels or at MNRC – Davao Main Office, then complete the Pink Form.
                     </p>
 
                     <div className="mt-4 space-y-3 rounded-xl bg-mist-50 p-4 text-[13px]">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-navy-500">Present Reference No.</span>
+                        <span className="text-navy-500">Your Reference No.</span>
                         <button
                           type="button"
                           onClick={() => void handleCopyRef(activeEnrollment.reference_number)}
@@ -615,22 +618,43 @@ export function StudentDashboardPage() {
                         </button>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-navy-500">Min. Downpayment</span>
+                        <span className="text-navy-500">Registration Fee</span>
                         <span className="tnum font-semibold text-gold-600">
                           {formatCentavosToPHP(activeEnrollment.batch.min_downpayment_centavos)}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-navy-500">Accepted Channels</span>
-                        <span className="font-medium text-navy-900">
-                          Cash · GCash · Bank
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-navy-500">Office Hours</span>
-                        <span className="tnum font-medium text-navy-900">
-                          Mon–Sat, 8 AM – 5 PM
-                        </span>
+                    </div>
+
+                    <div className="mt-4 rounded-xl bg-mist-50 p-4 text-[13px]">
+                      <p className="text-xs font-semibold text-navy-900">
+                        Official Payment Channels
+                      </p>
+                      <div className="mt-2.5 divide-y divide-navy-900/10">
+                        {MNRC_PAYMENT_CHANNELS.map((channel) => (
+                          <div
+                            key={channel.id}
+                            className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-navy-900">
+                                {channel.bankLabel}
+                              </p>
+                              <p className="text-[11px] text-navy-500">{channel.accountName}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyRef(channel.accountNumber)}
+                              className="tnum inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-navy-900 transition duration-150 hover:text-gold-600"
+                            >
+                              {channel.accountNumber}
+                              {copiedRef === channel.accountNumber ? (
+                                <Check className="h-3 w-3 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3 w-3 text-gold-500" />
+                              )}
+                            </button>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   </section>

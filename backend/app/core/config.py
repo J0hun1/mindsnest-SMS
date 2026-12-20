@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     api_base_url: str = "http://localhost:8001"
     synapse_app_url: str = "https://app.mnrcdavao.com"
     cors_allow_origins: str = (
-        "http://localhost:5173,https://portal.mnrcdavao.com,https://app.mnrcdavao.com"
+        "http://localhost:5173,https://student.mnrcdavao.com,https://app.mnrcdavao.com"
     )
 
     # Shared PostgreSQL 16 (Owned `sms` Schema)
@@ -53,7 +53,11 @@ class Settings(BaseSettings):
     google_client_secret: str = ""
     google_redirect_uri: str = "http://localhost:8001/api/v1/auth/google/callback"
 
-    # Cloudflare R2 (Private Receipt Storage)
+    # Private Document Storage (`local` out-of-the-box; switch to `r2` when Cloudflare R2 is ready)
+    storage_backend: Literal["local", "r2"] = "local"
+    local_upload_dir: str = "var/uploads"
+
+    # Cloudflare R2 (Private Storage — used when STORAGE_BACKEND=r2)
     r2_account_id: str = ""
     r2_endpoint_url: str = ""
     r2_access_key_id: str = ""

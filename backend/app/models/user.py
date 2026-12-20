@@ -1,10 +1,11 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -145,5 +146,15 @@ class StudentProfile(TimestampMixin, Base):
     mobile_number: Mapped[str] = mapped_column(String(24), nullable=False)
     school_name: Mapped[str] = mapped_column(Text, nullable=False)
     graduation_year: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    date_of_birth: Mapped[date | None] = mapped_column(Date, nullable=True)
+    complete_address: Mapped[str | None] = mapped_column(Text, nullable=True)
+    course_degree: Mapped[str | None] = mapped_column(Text, nullable=True)
+    facebook_profile: Mapped[str | None] = mapped_column(Text, nullable=True)
+    facebook_link: Mapped[str | None] = mapped_column(Text, nullable=True)
+    emergency_contact_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    emergency_contact_number: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    emergency_contact_relationship: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    id_photo_storage_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    valid_id_storage_key: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     user: Mapped["User"] = relationship(back_populates="student_profile")

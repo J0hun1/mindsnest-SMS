@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -9,6 +9,16 @@ class StudentProfileOut(BaseModel):
     mobile_number: str
     school_name: str
     graduation_year: int
+    date_of_birth: date | None = None
+    complete_address: str | None = None
+    course_degree: str | None = None
+    facebook_profile: str | None = None
+    facebook_link: str | None = None
+    emergency_contact_name: str | None = None
+    emergency_contact_number: str | None = None
+    emergency_contact_relationship: str | None = None
+    has_id_photo: bool = False
+    has_valid_id: bool = False
 
     model_config = {"from_attributes": True}
 

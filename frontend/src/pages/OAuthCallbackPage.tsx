@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -13,42 +13,28 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 export function OAuthCallbackPage() {
   const [searchParams] = useSearchParams();
-  const { refreshSession } = useAuth();
+  const { user, isLoading } = useAuth();
   const navigate = useNavigate();
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const errorCode = searchParams.get("error");
+  const redirectParam = searchParams.get("redirect_to") || "/dashboard";
+  const safeTarget =
+    redirectParam.startsWith("/") && !redirectParam.startsWith("//")
+      ? redirectParam
+      : "/dashboard";
 
   useEffect(() => {
-    const errorCode = searchParams.get("error");
-    if (errorCode) {
-      setErrorMessage(
-        ERROR_MESSAGES[errorCode] ??
-          "Unable to complete Google sign-in. Please try again.",
-      );
-      return;
-    }
+    if (errorCode || isLoading || !user) return;
+    const destination = user.role === "student" ? safeTarget : "/admin";
+    navigate(destination, { replace: true });
+  }, [errorCode, isLoading, navigate, safeTarget, user]);
 
-    const redirectParam = searchParams.get("redirect_to") || "/dashboard";
-    const safeTarget =
-      redirectParam.startsWith("/") && !redirectParam.startsWith("//")
-        ? redirectParam
-        : "/dashboard";
-
-    let cancelled = false;
-    (async () => {
-      const signedInUser = await refreshSession();
-      if (cancelled) return;
-      if (!signedInUser) {
-        setErrorMessage("Could not establish your session cookie. Please try signing in again.");
-        return;
-      }
-      const destination = signedInUser.role === "student" ? safeTarget : "/admin";
-      navigate(destination, { replace: true });
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [navigate, refreshSession, searchParams]);
+  const errorMessage = errorCode
+    ? (ERROR_MESSAGES[errorCode] ??
+      "Unable to complete Google sign-in. Please try again.")
+    : !isLoading && !user
+      ? "Could not establish your session cookie. Please try signing in again."
+      : null;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-mist-50 px-4 text-navy-900">

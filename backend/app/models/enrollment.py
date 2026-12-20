@@ -108,7 +108,8 @@ class Enrollment(TimestampMixin, Base):
             name="attempt_status_valid",
         ),
         CheckConstraint(
-            "latin_honors_claim IN ('none', 'cum_laude', 'magna_cum_laude', 'summa_cum_laude')",
+            "latin_honors_claim IN "
+            "('none', 'honorable_mention', 'cum_laude', 'magna_cum_laude', 'summa_cum_laude')",
             name="honors_claim_valid",
         ),
         CheckConstraint(
@@ -136,6 +137,16 @@ class Enrollment(TimestampMixin, Base):
         ),
         CheckConstraint("total_paid_centavos >= 0", name="total_paid_non_negative"),
         CheckConstraint("dpa_consent_accepted = true", name="dpa_consent_required"),
+        CheckConstraint(
+            "review_phase IN "
+            "('full_review', 'final_coaching', 'bridging_only', 'bridging_package')",
+            name="review_phase_valid",
+        ),
+        CheckConstraint(
+            "preferred_payment_method IN ('cash', 'bdo', 'gcash', 'security_bank')",
+            name="preferred_payment_method_valid",
+        ),
+        CheckConstraint("terms_accepted = true", name="terms_accepted_required"),
         Index(
             "idx_enrollments_active_synapse",
             "user_id",
@@ -225,6 +236,24 @@ class Enrollment(TimestampMixin, Base):
     dpa_consent_version: Mapped[str] = mapped_column(
         String(32), nullable=False, server_default=text("'v1.0'")
     )
+    is_first_time_mnrc: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
+    referral_source: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    referral_name: Mapped[str | None] = mapped_column(Text, nullable=True)
+    review_phase: Mapped[str] = mapped_column(
+        String(32), nullable=False, server_default=text("'full_review'")
+    )
+    preferred_payment_method: Mapped[str] = mapped_column(
+        String(24), nullable=False, server_default=text("'cash'")
+    )
+    terms_accepted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true")
+    )
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    signature_storage_key: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     user: Mapped["User"] = relationship(
         back_populates="enrollments",
@@ -246,6 +275,7 @@ class Payment(TimestampMixin, Base):
         ),
         CheckConstraint(
             "channel IN ('manual_gcash', 'manual_bank_transfer', 'manual_cash', "
+            "'manual_bdo', 'manual_security_bank', "
             "'paymongo_gcash', 'paymongo_maya', 'paymongo_qrph')",
             name="channel_valid",
         ),

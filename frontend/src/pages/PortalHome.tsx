@@ -23,8 +23,8 @@ const HOW_IT_WORKS_STEPS = [
   },
   {
     icon: CheckCircle2,
-    title: "Pay face-to-face",
-    detail: "Show your reference number at the office.",
+    title: "Pay ₱5,000 reg. fee",
+    detail: "Secure your slot via F2F, BDO, GCash, or Security Bank.",
   },
 ];
 
@@ -229,31 +229,43 @@ export function PortalHome() {
               )}
 
               {batchesQuery.data?.map((batch) => (
-                <div key={batch.id} className="rounded-2xl bg-mist-50 px-4 py-4 sm:px-5">
-                  <h3 className="font-display text-base font-semibold text-navy-900">
-                    {cleanBatchTitle(batch.name)}
-                  </h3>
+                <div
+                  key={batch.id}
+                  className="flex flex-col justify-between rounded-2xl bg-mist-50 px-4 py-4 sm:px-5"
+                >
+                  <div>
+                    <h3 className="font-display text-base font-semibold leading-snug text-navy-900">
+                      {cleanBatchTitle(batch.name)}
+                    </h3>
 
-                  <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-relaxed text-navy-500">
-                    <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-500" />
-                    <span>
-                      {formatLongDate(batch.start_date)} – {formatLongDate(batch.end_date)}
-                    </span>
-                  </p>
+                    <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-relaxed text-navy-500">
+                      <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-500" />
+                      <span>
+                        {formatLongDate(batch.start_date)} – {formatLongDate(batch.end_date)}{" "}
+                        <span className="text-navy-500/80">(tentative)</span>
+                      </span>
+                    </p>
 
-                  <div className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-xs">
-                    <span className="text-navy-500">
-                      Tuition{" "}
-                      <strong className="tnum font-semibold text-navy-900">
-                        {formatCentavosToPHP(batch.tuition_centavos)}
-                      </strong>
-                    </span>
-                    <span className="text-navy-500">
-                      Min. DP{" "}
-                      <strong className="tnum font-semibold text-gold-600">
-                        {formatCentavosToPHP(batch.min_downpayment_centavos)}
-                      </strong>
-                    </span>
+                    {batch.schedule_summary && (
+                      <p className="mt-1 text-xs font-medium text-navy-900">
+                        {batch.schedule_summary}
+                      </p>
+                    )}
+
+                    <div className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-xs">
+                      <span className="text-navy-500">
+                        Full Tuition{" "}
+                        <strong className="tnum font-semibold text-navy-900">
+                          {formatCentavosToPHP(batch.tuition_centavos)}
+                        </strong>
+                      </span>
+                      <span className="text-navy-500">
+                        Reg. Fee{" "}
+                        <strong className="tnum font-semibold text-gold-600">
+                          {formatCentavosToPHP(batch.min_downpayment_centavos)}
+                        </strong>
+                      </span>
+                    </div>
                   </div>
 
                   <SlotCapacityMeter

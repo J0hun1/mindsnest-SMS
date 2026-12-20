@@ -1,6 +1,6 @@
 # AGENTS.md — Contributor & AI Agent Engineering Guide
 
-This file defines mandatory architectural, domain, database, and UI guardrails for all contributors and AI coding agents working on **Mind's Nest SMS** (`portal.mnrcdavao.com`).
+This file defines mandatory architectural, domain, database, and UI guardrails for all contributors and AI coding agents working on **Mind's Nest SMS** (`student.mnrcdavao.com`).
 
 Read `docs/PRD.md`, `docs/TECH_STACK.md`, `docs/ARCHITECTURE.md`, `docs/SCHEMA.md`, `docs/API_SPEC.md`, `docs/DEPLOYMENT.md`, and `docs/DECISIONS_AND_CHANGELOG.md` before modifying code or schema.
 
@@ -28,10 +28,11 @@ Read `docs/PRD.md`, `docs/TECH_STACK.md`, `docs/ARCHITECTURE.md`, `docs/SCHEMA.m
 ## 2. Locked Domain & Financial Rules
 
 1. **Face-to-Face (F2F) Only:** Only `PNLE` and `RTLE` programs with `modality = 'F2F'`. Never add online/hybrid modality options.
-2. **Strict Upload Policy:**
-   - **NEVER** add form fields or storage support for TOR, diploma, or School ID uploads.
-   - Only payment receipt screenshots are accepted. Every upload MUST pass Pillow validation, EXIF stripping, WebP re-encoding, and storage in the **private** Cloudflare R2 bucket.
-   - Never expose public R2 URLs; always serve receipts through RBAC/ownership-checked short-lived presigned URLs (5 minutes).
+2. **Strict Upload Policy (Updated 2026-12-20 per Official MNRC Enrollment Form):**
+   - **NEVER** add form fields or storage support for TOR or diploma uploads.
+   - Only the 4 official MNRC registration documents are accepted: **Formal 2×2 ID Photo**, **Valid Government-Issued ID**, **Handwritten Signature**, and conditional **Proof of Payment** (for BDO / GCash / Security Bank; disregarded for Cash / Walk-in).
+   - Every upload MUST pass Pillow magic-byte validation, EXIF/GPS stripping, WebP re-encoding, and private storage via `StorageService` (`STORAGE_BACKEND=local|r2`).
+   - Never expose public file URLs; always serve documents through RBAC/ownership-checked authenticated routes or short-lived presigned R2 URLs (5 minutes).
 3. **Integer Centavos Only (`*_centavos`):**
    - Every monetary column, API field, and calculation MUST use integer centavos (`₱1,000.00 = 100000`). Never use `float` or `Decimal` in JSON payloads.
    - Recompute `enrollments.total_paid_centavos` from `SUM(payments.amount_centavos) WHERE status = 'verified'` inside the verifying transaction—never use blind `+=` increments.
