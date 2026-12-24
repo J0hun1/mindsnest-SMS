@@ -126,9 +126,9 @@ export function AuditLogTab() {
                 </button>
 
                 {isExpanded && (
-                  <div className="mt-3 space-y-3 rounded-2xl bg-mist-50 p-4 text-xs">
+                  <div className="mt-3 min-w-0 space-y-3 rounded-2xl bg-mist-50 p-4 text-xs">
                     <div className="flex flex-wrap gap-x-6 gap-y-1 text-navy-500">
-                      <span>
+                      <span className="min-w-0 break-all">
                         <strong className="text-navy-900">Entity:</strong> {log.entity_type}
                         {log.entity_id ? ` (${log.entity_id})` : ""}
                       </span>
@@ -145,18 +145,18 @@ export function AuditLogTab() {
                       )}
                     </div>
 
-                    <div className="grid gap-3 md:grid-cols-2">
-                      <div>
+                    <div className="grid min-w-0 gap-3 md:grid-cols-2">
+                      <div className="min-w-0">
                         <p className="font-semibold text-navy-900">Before State</p>
-                        <pre className="mt-1.5 max-h-60 overflow-auto rounded-xl bg-white p-3 font-mono text-[11px] leading-relaxed text-navy-500">
+                        <pre className="mt-1.5 max-h-60 w-full overflow-auto rounded-xl bg-white p-3 font-mono text-[11px] leading-relaxed text-navy-500">
                           {log.before_state
                             ? JSON.stringify(log.before_state, null, 2)
                             : "— (New record)"}
                         </pre>
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <p className="font-semibold text-navy-900">After State</p>
-                        <pre className="mt-1.5 max-h-60 overflow-auto rounded-xl bg-white p-3 font-mono text-[11px] leading-relaxed text-navy-900">
+                        <pre className="mt-1.5 max-h-60 w-full overflow-auto rounded-xl bg-white p-3 font-mono text-[11px] leading-relaxed text-navy-900">
                           {log.after_state
                             ? JSON.stringify(log.after_state, null, 2)
                             : "— (Deleted record)"}
@@ -181,7 +181,7 @@ export function AuditLogTab() {
               type="button"
               disabled={meta.page <= 1}
               onClick={() => setPage((p) => p - 1)}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full border border-navy-900/15 bg-white px-3.5 font-semibold text-navy-900 disabled:opacity-45"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border border-navy-900/15 bg-white px-4 font-semibold text-navy-900 disabled:opacity-45"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               Prev
@@ -190,7 +190,7 @@ export function AuditLogTab() {
               type="button"
               disabled={meta.page >= meta.total_pages}
               onClick={() => setPage((p) => p + 1)}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full border border-navy-900/15 bg-white px-3.5 font-semibold text-navy-900 disabled:opacity-45"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border border-navy-900/15 bg-white px-4 font-semibold text-navy-900 disabled:opacity-45"
             >
               Next
               <ChevronRight className="h-3.5 w-3.5" />

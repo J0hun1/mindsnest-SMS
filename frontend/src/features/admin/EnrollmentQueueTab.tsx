@@ -67,6 +67,7 @@ export function EnrollmentQueueTab({
 }: EnrollmentQueueTabProps) {
   const [exportingFmt, setExportingFmt] = useState<"xlsx" | "csv" | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const batchesQuery = useAdminBatches();
   const enrollmentsQuery = useAdminEnrollments(filters);
@@ -249,14 +250,25 @@ export function EnrollmentQueueTab({
     pageCount: meta?.total_pages ?? 1,
   });
 
-  const hasActiveFilters = Boolean(
-    filters.search ||
-      filters.program ||
-      filters.batch_id ||
-      filters.payment_status ||
-      filters.application_status ||
-      filters.latin_honors_status,
-  );
+  const activeDropdownCount = [
+    filters.program,
+    filters.batch_id,
+    filters.payment_status,
+    filters.application_status,
+    filters.latin_honors_status,
+  ].filter(Boolean).length;
+
+  const hasActiveFilters = Boolean(filters.search) || activeDropdownCount > 0;
+
+  const currentSortKey = `${filters.sort_by ?? "created_at"}:${filters.sort_dir ?? "desc"}`;
+
+  const handleMobileSortChange = (value: string) => {
+    const [sortBy, sortDir] = value.split(":") as [
+      "created_at" | "reference_number" | "balance_centavos" | "full_name",
+      "asc" | "desc",
+    ];
+    onFiltersChange({ ...filters, sort_by: sortBy, sort_dir: sortDir, page: 1 });
+  };
 
   return (
     <section className="surface-card rounded-[20px] p-4 sm:p-6">
@@ -272,12 +284,12 @@ export function EnrollmentQueueTab({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             disabled={exportingFmt !== null}
             onClick={() => void handleExport("xlsx")}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-navy-900/15 bg-white px-4 py-2 text-xs font-semibold text-navy-900 transition duration-150 hover:border-gold-500 disabled:opacity-60"
+            className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-navy-900/15 bg-white px-4 py-2 text-xs font-semibold text-navy-900 transition duration-150 hover:border-gold-500 disabled:opacity-60 sm:flex-none"
           >
             <FileSpreadsheet className="h-3.5 w-3.5 text-gold-500" />
             {exportingFmt === "xlsx" ? "Exporting…" : "Export Excel"}
@@ -286,7 +298,7 @@ export function EnrollmentQueueTab({
             type="button"
             disabled={exportingFmt !== null}
             onClick={() => void handleExport("csv")}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-navy-900/15 bg-white px-4 py-2 text-xs font-semibold text-navy-900 transition duration-150 hover:border-gold-500 disabled:opacity-60"
+            className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-navy-900/15 bg-white px-4 py-2 text-xs font-semibold text-navy-900 transition duration-150 hover:border-gold-500 disabled:opacity-60 sm:flex-none"
           >
             <Download className="h-3.5 w-3.5 text-navy-500" />
             {exportingFmt === "csv" ? "Exporting…" : "CSV"}
@@ -300,86 +312,126 @@ export function EnrollmentQueueTab({
         </p>
       )}
 
-      {/* Search & Filters */}
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-        <div className="relative sm:col-span-2">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-500" />
-          <input
-            type="search"
-            value={filters.search ?? ""}
-            onChange={(e) =>
-              onFiltersChange({ ...filters, search: e.target.value, page: 1 })
-            }
-            placeholder="Search name, email, MNRC ref, or OR no."
-            className="h-11 w-full rounded-xl border border-mist-200 bg-white pl-10 pr-3.5 text-base text-navy-900 placeholder:text-navy-500/60 focus:border-gold-500 sm:text-sm"
-          />
+      {/* Search & Filters (filters collapse behind toggle on phones so queue stays above fold) */}
+      <div className="mt-5 space-y-3 sm:grid sm:grid-cols-2 sm:gap-3 sm:space-y-0 lg:grid-cols-6">
+        <div className="flex gap-2 sm:col-span-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-500" />
+            <input
+              type="search"
+              value={filters.search ?? ""}
+              onChange={(e) =>
+                onFiltersChange({ ...filters, search: e.target.value, page: 1 })
+              }
+              placeholder="Search name, email, MNRC ref, or OR no."
+              className="h-11 w-full rounded-xl border border-mist-200 bg-white pl-10 pr-3.5 text-base text-navy-900 placeholder:text-navy-500/60 focus:border-gold-500 sm:text-sm"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen((open) => !open)}
+            aria-expanded={mobileFiltersOpen}
+            className={cn(
+              "inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition duration-150 sm:hidden",
+              mobileFiltersOpen || activeDropdownCount > 0
+                ? "border-navy-900 bg-navy-900 text-white"
+                : "border-mist-200 bg-white text-navy-900",
+            )}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            <span>Filters</span>
+            {activeDropdownCount > 0 && (
+              <span className="tnum inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-400 px-1 text-[11px] font-bold text-navy-950">
+                {activeDropdownCount}
+              </span>
+            )}
+          </button>
         </div>
 
-        <select
-          aria-label="Filter by program"
-          value={filters.program ?? ""}
-          onChange={(e) =>
-            onFiltersChange({
-              ...filters,
-              program: (e.target.value || "") as "" | "PNLE" | "RTLE",
-              batch_id: "",
-              page: 1,
-            })
-          }
-          className="h-11 rounded-xl border border-mist-200 bg-white px-3 text-base text-navy-900 focus:border-gold-500 sm:text-sm"
+        <div
+          className={cn(
+            "grid gap-3 sm:contents",
+            mobileFiltersOpen ? "grid-cols-1" : "hidden sm:grid",
+          )}
         >
-          <option value="">All Programs</option>
-          <option value="PNLE">Nursing (PNLE)</option>
-          <option value="RTLE">Respiratory Therapy (RTLE)</option>
-        </select>
+          <select
+            aria-label="Filter by program"
+            value={filters.program ?? ""}
+            onChange={(e) =>
+              onFiltersChange({
+                ...filters,
+                program: (e.target.value || "") as "" | "PNLE" | "RTLE",
+                batch_id: "",
+                page: 1,
+              })
+            }
+            className="h-11 rounded-xl border border-mist-200 bg-white px-3 text-base text-navy-900 focus:border-gold-500 sm:text-sm"
+          >
+            <option value="">All Programs</option>
+            <option value="PNLE">Nursing (PNLE)</option>
+            <option value="RTLE">Respiratory Therapy (RTLE)</option>
+          </select>
 
-        <select
-          aria-label="Filter by batch"
-          value={filters.batch_id ?? ""}
-          onChange={(e) =>
-            onFiltersChange({ ...filters, batch_id: e.target.value, page: 1 })
-          }
-          className="h-11 rounded-xl border border-mist-200 bg-white px-3 text-base text-navy-900 focus:border-gold-500 sm:text-sm"
-        >
-          <option value="">All Batches</option>
-          {batchesQuery.data?.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.code}
-            </option>
-          ))}
-        </select>
+          <select
+            aria-label="Filter by batch"
+            value={filters.batch_id ?? ""}
+            onChange={(e) =>
+              onFiltersChange({ ...filters, batch_id: e.target.value, page: 1 })
+            }
+            className="h-11 rounded-xl border border-mist-200 bg-white px-3 text-base text-navy-900 focus:border-gold-500 sm:text-sm"
+          >
+            <option value="">All Batches</option>
+            {batchesQuery.data?.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.code}
+              </option>
+            ))}
+          </select>
 
-        <select
-          aria-label="Filter by payment status"
-          value={filters.payment_status ?? ""}
-          onChange={(e) =>
-            onFiltersChange({ ...filters, payment_status: e.target.value, page: 1 })
-          }
-          className="h-11 rounded-xl border border-mist-200 bg-white px-3 text-base text-navy-900 focus:border-gold-500 sm:text-sm"
-        >
-          <option value="">All Payments</option>
-          <option value="for_verification">For Verification</option>
-          <option value="unpaid">Unpaid</option>
-          <option value="verified">Verified</option>
-          <option value="flagged">Flagged</option>
-        </select>
+          <select
+            aria-label="Filter by payment status"
+            value={filters.payment_status ?? ""}
+            onChange={(e) =>
+              onFiltersChange({ ...filters, payment_status: e.target.value, page: 1 })
+            }
+            className="h-11 rounded-xl border border-mist-200 bg-white px-3 text-base text-navy-900 focus:border-gold-500 sm:text-sm"
+          >
+            <option value="">All Payments</option>
+            <option value="for_verification">For Verification</option>
+            <option value="unpaid">Unpaid</option>
+            <option value="verified">Verified</option>
+            <option value="flagged">Flagged</option>
+          </select>
 
-        <select
-          aria-label="Filter by application status"
-          value={filters.application_status ?? ""}
-          onChange={(e) =>
-            onFiltersChange({ ...filters, application_status: e.target.value, page: 1 })
-          }
-          className="h-11 rounded-xl border border-mist-200 bg-white px-3 text-base text-navy-900 focus:border-gold-500 sm:text-sm"
-        >
-          <option value="">All Statuses</option>
-          <option value="pending">Pending</option>
-          <option value="approved">Active / Enrolled</option>
-          <option value="incomplete">Incomplete</option>
-          <option value="suspended">Suspended</option>
-          <option value="revoked">Revoked</option>
-          <option value="completed">Completed</option>
-        </select>
+          <select
+            aria-label="Filter by application status"
+            value={filters.application_status ?? ""}
+            onChange={(e) =>
+              onFiltersChange({ ...filters, application_status: e.target.value, page: 1 })
+            }
+            className="h-11 rounded-xl border border-mist-200 bg-white px-3 text-base text-navy-900 focus:border-gold-500 sm:text-sm"
+          >
+            <option value="">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Active / Enrolled</option>
+            <option value="incomplete">Incomplete</option>
+            <option value="suspended">Suspended</option>
+            <option value="revoked">Revoked</option>
+            <option value="completed">Completed</option>
+          </select>
+
+          <select
+            aria-label="Sort enrollments"
+            value={currentSortKey}
+            onChange={(e) => handleMobileSortChange(e.target.value)}
+            className="h-11 rounded-xl border border-mist-200 bg-white px-3 text-base text-navy-900 focus:border-gold-500 lg:hidden"
+          >
+            <option value="created_at:desc">Sort: Newest Registered</option>
+            <option value="created_at:asc">Sort: Oldest Registered</option>
+            <option value="balance_centavos:desc">Sort: Highest Balance</option>
+            <option value="full_name:asc">Sort: Name (A–Z)</option>
+          </select>
+        </div>
       </div>
 
       {hasActiveFilters && (
@@ -489,7 +541,10 @@ export function EnrollmentQueueTab({
                         {row.full_name}
                       </p>
                       <p className="tnum mt-0.5 text-xs font-medium text-gold-600">
-                        {row.reference_number} · {row.program}
+                        {row.reference_number} · {row.program} · {formatShortDate(row.created_at)}
+                      </p>
+                      <p className="mt-0.5 text-xs text-navy-500">
+                        {REVIEW_PHASE_LABELS[row.review_phase]}
                       </p>
                     </div>
                     <StatusBadge tone={app.tone} label={app.label} />
@@ -498,6 +553,12 @@ export function EnrollmentQueueTab({
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-navy-500">
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge tone={pay.tone} label={pay.label} />
+                      {row.has_pending_receipt && (
+                        <span className="font-semibold text-gold-600">Proof attached</span>
+                      )}
+                      {row.latin_honors_status === "pending" && (
+                        <span className="font-semibold text-gold-600">Honors pending</span>
+                      )}
                       {row.receipt_duplicate_warning && (
                         <span className="inline-flex items-center gap-0.5 font-semibold text-crimson-600">
                           <AlertTriangle className="h-3 w-3" />
@@ -534,7 +595,7 @@ export function EnrollmentQueueTab({
                   type="button"
                   disabled={meta.page <= 1}
                   onClick={() => onFiltersChange({ ...filters, page: meta.page - 1 })}
-                  className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full border border-navy-900/15 bg-white px-3.5 font-semibold text-navy-900 transition duration-150 hover:border-gold-500 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border border-navy-900/15 bg-white px-4 font-semibold text-navy-900 transition duration-150 hover:border-gold-500 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                   Prev
@@ -543,7 +604,7 @@ export function EnrollmentQueueTab({
                   type="button"
                   disabled={meta.page >= meta.total_pages}
                   onClick={() => onFiltersChange({ ...filters, page: meta.page + 1 })}
-                  className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full border border-navy-900/15 bg-white px-3.5 font-semibold text-navy-900 transition duration-150 hover:border-gold-500 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border border-navy-900/15 bg-white px-4 font-semibold text-navy-900 transition duration-150 hover:border-gold-500 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   Next
                   <ChevronRight className="h-3.5 w-3.5" />

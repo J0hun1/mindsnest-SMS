@@ -67,17 +67,29 @@ export function SecureDocumentPreview({
     };
   }, [urlQuery.data]);
 
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setLightboxOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [lightboxOpen]);
+
   const resolvedSrc = urlQuery.data?.requires_auth_header ? blobSrc : (urlQuery.data?.url ?? null);
   const duplicateCount = urlQuery.data?.duplicate_count ?? 0;
 
   if (!requested) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-xl bg-mist-50 px-3.5 py-3">
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-mist-50 px-3.5 py-2.5">
         <span className="text-xs font-semibold text-navy-900">{label}</span>
         <button
           type="button"
           onClick={() => setRequested(true)}
-          className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-navy-900 transition duration-150 hover:text-gold-600"
+          className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-navy-900 transition duration-150 hover:text-gold-600"
         >
           <Eye className="h-3.5 w-3.5 text-gold-500" />
           View
@@ -94,9 +106,9 @@ export function SecureDocumentPreview({
           <button
             type="button"
             onClick={() => setLightboxOpen(true)}
-            className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-gold-600 hover:underline"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-gold-600 hover:underline"
           >
-            <Maximize2 className="h-3 w-3" />
+            <Maximize2 className="h-3.5 w-3.5" />
             Enlarge
           </button>
         )}
@@ -145,7 +157,7 @@ export function SecureDocumentPreview({
           aria-label={`${label} full preview`}
         >
           <div
-            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-2xl bg-white p-3"
+            className="relative max-h-[90dvh] w-full max-w-4xl overflow-hidden rounded-2xl bg-white p-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-2 flex items-center justify-between gap-4 px-1">
@@ -153,7 +165,7 @@ export function SecureDocumentPreview({
               <button
                 type="button"
                 onClick={() => setLightboxOpen(false)}
-                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-mist-100 text-navy-900 hover:bg-mist-200"
+                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-mist-100 text-navy-900 hover:bg-mist-200"
                 aria-label="Close preview"
               >
                 <X className="h-4 w-4" />
@@ -162,7 +174,7 @@ export function SecureDocumentPreview({
             <img
               src={resolvedSrc}
               alt={label}
-              className="max-h-[78vh] w-full rounded-xl bg-mist-50 object-contain"
+              className="max-h-[75dvh] w-full rounded-xl bg-mist-50 object-contain"
             />
           </div>
         </div>

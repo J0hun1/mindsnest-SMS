@@ -133,7 +133,7 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
               setEditing(null);
               setError(null);
             }}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-navy-900 px-4 text-xs font-semibold text-white hover:bg-navy-800"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-navy-900 px-4 text-xs font-semibold text-white hover:bg-navy-800"
           >
             <Plus className="h-3.5 w-3.5 text-gold-400" />
             New Batch
@@ -157,8 +157,11 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
           </h3>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Batch Code</label>
+              <label htmlFor="batch-create-code" className="block text-xs font-semibold text-navy-900">
+                Batch Code
+              </label>
               <input
+                id="batch-create-code"
                 type="text"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
@@ -168,8 +171,14 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Program</label>
+              <label
+                htmlFor="batch-create-program"
+                className="block text-xs font-semibold text-navy-900"
+              >
+                Program
+              </label>
               <select
+                id="batch-create-program"
                 value={program}
                 onChange={(e) => setProgram(e.target.value as ProgramCode)}
                 className={INPUT_CLASS}
@@ -179,8 +188,14 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Seat Capacity</label>
+              <label
+                htmlFor="batch-create-capacity"
+                className="block text-xs font-semibold text-navy-900"
+              >
+                Seat Capacity
+              </label>
               <input
+                id="batch-create-capacity"
                 type="number"
                 value={capacity}
                 onChange={(e) => setCapacity(e.target.value)}
@@ -190,8 +205,11 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-navy-900">Display Name</label>
+              <label htmlFor="batch-create-name" className="block text-xs font-semibold text-navy-900">
+                Display Name
+              </label>
               <input
+                id="batch-create-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -201,8 +219,14 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Exam / Schedule</label>
+              <label
+                htmlFor="batch-create-schedule"
+                className="block text-xs font-semibold text-navy-900"
+              >
+                Exam / Schedule
+              </label>
               <input
+                id="batch-create-schedule"
                 type="text"
                 value={scheduleSummary}
                 onChange={(e) => setScheduleSummary(e.target.value)}
@@ -211,10 +235,14 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900">
+              <label
+                htmlFor="batch-create-tuition"
+                className="block text-xs font-semibold text-navy-900"
+              >
                 Full Tuition (PHP)
               </label>
               <input
+                id="batch-create-tuition"
                 type="number"
                 value={tuitionPhp}
                 onChange={(e) => setTuitionPhp(e.target.value)}
@@ -223,10 +251,14 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900">
+              <label
+                htmlFor="batch-create-regfee"
+                className="block text-xs font-semibold text-navy-900"
+              >
                 Registration Fee (PHP)
               </label>
               <input
+                id="batch-create-regfee"
                 type="number"
                 value={regFeePhp}
                 onChange={(e) => setRegFeePhp(e.target.value)}
@@ -234,10 +266,16 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
                 required
               />
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-2">
               <div>
-                <label className="block text-xs font-semibold text-navy-900">Start</label>
+                <label
+                  htmlFor="batch-create-start"
+                  className="block text-xs font-semibold text-navy-900"
+                >
+                  Start Date
+                </label>
                 <input
+                  id="batch-create-start"
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
@@ -246,8 +284,14 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-navy-900">End</label>
+                <label
+                  htmlFor="batch-create-end"
+                  className="block text-xs font-semibold text-navy-900"
+                >
+                  End Date
+                </label>
                 <input
+                  id="batch-create-end"
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
@@ -261,14 +305,14 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
             <button
               type="button"
               onClick={() => setShowCreate(false)}
-              className="h-10 cursor-pointer rounded-full px-4 text-xs font-semibold text-navy-500"
+              className="min-h-11 cursor-pointer rounded-full px-4 text-xs font-semibold text-navy-500 hover:bg-white/70"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={createBatch.isPending}
-              className="h-10 cursor-pointer rounded-full bg-navy-900 px-5 text-xs font-semibold text-white disabled:opacity-60"
+              className="min-h-11 cursor-pointer rounded-full bg-navy-900 px-5 text-xs font-semibold text-white disabled:opacity-60"
             >
               {createBatch.isPending ? "Creating…" : "Create Batch"}
             </button>
@@ -286,8 +330,11 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
           </h3>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-navy-900">Display Name</label>
+              <label htmlFor="batch-edit-name" className="block text-xs font-semibold text-navy-900">
+                Display Name
+              </label>
               <input
+                id="batch-edit-name"
                 type="text"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
@@ -296,8 +343,14 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Seat Capacity</label>
+              <label
+                htmlFor="batch-edit-capacity"
+                className="block text-xs font-semibold text-navy-900"
+              >
+                Seat Capacity
+              </label>
               <input
+                id="batch-edit-capacity"
                 type="number"
                 value={editCapacity}
                 onChange={(e) => setEditCapacity(e.target.value)}
@@ -307,8 +360,14 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Tuition (PHP)</label>
+              <label
+                htmlFor="batch-edit-tuition"
+                className="block text-xs font-semibold text-navy-900"
+              >
+                Tuition (PHP)
+              </label>
               <input
+                id="batch-edit-tuition"
                 type="number"
                 value={editTuitionPhp}
                 onChange={(e) => setEditTuitionPhp(e.target.value)}
@@ -317,8 +376,14 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Reg. Fee (PHP)</label>
+              <label
+                htmlFor="batch-edit-regfee"
+                className="block text-xs font-semibold text-navy-900"
+              >
+                Reg. Fee (PHP)
+              </label>
               <input
+                id="batch-edit-regfee"
                 type="number"
                 value={editRegFeePhp}
                 onChange={(e) => setEditRegFeePhp(e.target.value)}
@@ -327,8 +392,14 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Exam / Schedule</label>
+              <label
+                htmlFor="batch-edit-schedule"
+                className="block text-xs font-semibold text-navy-900"
+              >
+                Exam / Schedule
+              </label>
               <input
+                id="batch-edit-schedule"
                 type="text"
                 value={editSchedule}
                 onChange={(e) => setEditSchedule(e.target.value)}
@@ -336,7 +407,7 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
               />
             </div>
           </div>
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-navy-900">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs font-semibold text-navy-900">
             <input
               type="checkbox"
               checked={editOpen}
@@ -349,14 +420,14 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="h-10 cursor-pointer rounded-full px-4 text-xs font-semibold text-navy-500"
+              className="min-h-11 cursor-pointer rounded-full px-4 text-xs font-semibold text-navy-500 hover:bg-white/70"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={updateBatch.isPending}
-              className="h-10 cursor-pointer rounded-full bg-navy-900 px-5 text-xs font-semibold text-white disabled:opacity-60"
+              className="min-h-11 cursor-pointer rounded-full bg-navy-900 px-5 text-xs font-semibold text-white disabled:opacity-60"
             >
               {updateBatch.isPending ? "Saving…" : "Save Changes"}
             </button>
@@ -391,10 +462,10 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
                     <button
                       type="button"
                       onClick={() => startEdit(batch)}
-                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white text-navy-900 hover:text-gold-600"
+                      className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-navy-900 hover:text-gold-600"
                       aria-label={`Edit ${batch.code}`}
                     >
-                      <Pencil className="h-3.5 w-3.5" />
+                      <Pencil className="h-4 w-4" />
                     </button>
                   )}
                 </div>

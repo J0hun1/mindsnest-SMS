@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Ban,
   Check,
   CheckCircle2,
   Copy,
+  ExternalLink,
   Flag,
   ShieldAlert,
   Sparkles,
@@ -81,6 +82,12 @@ function phpToCentavos(raw: string): number | null {
   return Math.round(num * 100);
 }
 
+function normalizeExternalUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
 interface EnrollmentDetailDrawerProps {
   enrollmentId: string;
   isAdmin: boolean;
@@ -136,6 +143,50 @@ export function EnrollmentDetailDrawer({
   const [accessReason, setAccessReason] = useState("");
 
   const enrollment = detailQuery.data;
+
+  // Lock background page scroll and support Escape key to close drawer
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose]);
+
+  // Keep default F2F payment amount aligned with the active enrollment balance
+  useEffect(() => {
+    if (!enrollment) return;
+    if (enrollment.balance_centavos <= 0) {
+      setPayAmountPhp("");
+      return;
+    }
+    if (
+      enrollment.total_paid_centavos === 0 ||
+      enrollment.balance_centavos < enrollment.batch.min_downpayment_centavos
+    ) {
+      const suggested = Math.min(
+        enrollment.batch.min_downpayment_centavos,
+        enrollment.balance_centavos,
+      );
+      setPayAmountPhp(String(suggested / 100));
+    } else {
+      setPayAmountPhp(String(enrollment.batch.min_downpayment_centavos / 100));
+    }
+  }, [
+    enrollment,
+    enrollment?.id,
+    enrollment?.balance_centavos,
+    enrollment?.total_paid_centavos,
+    enrollment?.batch.min_downpayment_centavos,
+  ]);
 
   const notifyResult = (okMessage: string) => {
     setActionError(null);
@@ -307,7 +358,7 @@ export function EnrollmentDetailDrawer({
       aria-label="Enrollment inspection drawer"
     >
       <div
-        className="flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl"
+        className="flex h-dvh w-full max-w-2xl flex-col bg-white shadow-2xl overscroll-contain"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sticky Drawer Header */}
@@ -321,7 +372,7 @@ export function EnrollmentDetailDrawer({
                 <button
                   type="button"
                   onClick={() => void handleCopyRef(enrollment.reference_number)}
-                  className="tnum inline-flex cursor-pointer items-center gap-1 font-semibold text-gold-600 hover:underline"
+                  className="tnum inline-flex min-h-8 cursor-pointer items-center gap-1 font-semibold text-gold-600 hover:underline"
                 >
                   {enrollment.reference_number}
                   {copiedRef ? (
@@ -340,15 +391,41 @@ export function EnrollmentDetailDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-mist-100 text-navy-900 transition hover:bg-mist-200"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-mist-100 text-navy-900 transition hover:bg-mist-200"
             aria-label="Close drawer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
+        {/* Pinned Action Feedback Bar (always visible regardless of scroll depth) */}
+        {(actionError || actionSuccess) && (
+          <div
+            role={actionError ? "alert" : "status"}
+            className={cn(
+              "flex items-start justify-between gap-3 border-b px-5 py-3 text-xs font-medium sm:px-6",
+              actionError
+                ? "border-crimson-600/20 bg-crimson-100 text-crimson-600"
+                : "border-emerald-600/20 bg-emerald-100 text-emerald-600",
+            )}
+          >
+            <span className="pt-0.5 leading-relaxed">{actionError ?? actionSuccess}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setActionError(null);
+                setActionSuccess(null);
+              }}
+              aria-label="Dismiss notification"
+              className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-black/5"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* Scrollable Content */}
-        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-6">
+        <div className="flex-1 space-y-6 overflow-y-auto overscroll-contain px-5 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6">
           {detailQuery.isLoading ? (
             <div className="space-y-4">
               <Skeleton className="h-24 w-full rounded-2xl" />
@@ -361,19 +438,6 @@ export function EnrollmentDetailDrawer({
             </div>
           ) : (
             <>
-              {actionError && (
-                <div
-                  role="alert"
-                  className="rounded-xl bg-crimson-100 px-4 py-3 text-xs font-medium text-crimson-600"
-                >
-                  {actionError}
-                </div>
-              )}
-              {actionSuccess && (
-                <div className="rounded-xl bg-emerald-100 px-4 py-3 text-xs font-medium text-emerald-600">
-                  {actionSuccess}
-                </div>
-              )}
 
               {/* Status & Ledger Summary */}
               <div className="rounded-2xl bg-mist-50 p-4 sm:p-5">
@@ -515,7 +579,7 @@ export function EnrollmentDetailDrawer({
                           <button
                             type="button"
                             onClick={() => setFlaggingId(null)}
-                            className="h-9 cursor-pointer rounded-full px-3 text-xs font-semibold text-navy-500"
+                            className="min-h-11 cursor-pointer rounded-full px-4 text-xs font-semibold text-navy-500 hover:bg-white/60"
                           >
                             Cancel
                           </button>
@@ -523,7 +587,7 @@ export function EnrollmentDetailDrawer({
                             type="button"
                             disabled={flagPayment.isPending}
                             onClick={() => void handleFlagProof(pendingPay.id)}
-                            className="h-9 cursor-pointer rounded-full bg-crimson-600 px-4 text-xs font-semibold text-white disabled:opacity-60"
+                            className="min-h-11 cursor-pointer rounded-full bg-crimson-600 px-4 text-xs font-semibold text-white disabled:opacity-60"
                           >
                             Confirm Flag
                           </button>
@@ -688,7 +752,7 @@ export function EnrollmentDetailDrawer({
                         type="button"
                         disabled={decideHonors.isPending}
                         onClick={() => void handleHonorsDecision("confirmed")}
-                        className="h-10 flex-1 cursor-pointer rounded-xl bg-navy-900 text-xs font-semibold text-white hover:bg-navy-800 disabled:opacity-60"
+                        className="min-h-11 flex-1 cursor-pointer rounded-xl bg-navy-900 text-xs font-semibold text-white hover:bg-navy-800 disabled:opacity-60"
                       >
                         Confirm Honors
                       </button>
@@ -696,7 +760,7 @@ export function EnrollmentDetailDrawer({
                         type="button"
                         disabled={decideHonors.isPending}
                         onClick={() => void handleHonorsDecision("declined")}
-                        className="h-10 flex-1 cursor-pointer rounded-xl border border-crimson-600/30 bg-white text-xs font-semibold text-crimson-600 hover:bg-crimson-100 disabled:opacity-60"
+                        className="min-h-11 flex-1 cursor-pointer rounded-xl border border-crimson-600/30 bg-white text-xs font-semibold text-crimson-600 hover:bg-crimson-100 disabled:opacity-60"
                       >
                         Decline
                       </button>
@@ -709,14 +773,14 @@ export function EnrollmentDetailDrawer({
                     <p className="text-xs font-semibold text-navy-900">
                       Apply Promotional / Manual Discount
                     </p>
-                    <div className="flex gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => {
                           setPromoAmountPhp("2000");
                           setPromoNote("Full payment upon enrollment (-₱2,000)");
                         }}
-                        className="tnum cursor-pointer rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-gold-600 hover:underline"
+                        className="tnum min-h-11 cursor-pointer rounded-full bg-white px-3.5 text-xs font-semibold text-gold-600 hover:underline"
                       >
                         Full Pay -₱2k
                       </button>
@@ -726,7 +790,7 @@ export function EnrollmentDetailDrawer({
                           setPromoAmountPhp("1000");
                           setPromoNote("Group enrollment 10+ students (-₱1,000)");
                         }}
-                        className="tnum cursor-pointer rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-gold-600 hover:underline"
+                        className="tnum min-h-11 cursor-pointer rounded-full bg-white px-3.5 text-xs font-semibold text-gold-600 hover:underline"
                       >
                         Group -₱1k
                       </button>
@@ -752,7 +816,7 @@ export function EnrollmentDetailDrawer({
                   <button
                     type="submit"
                     disabled={updateDiscount.isPending}
-                    className="h-10 w-full cursor-pointer rounded-xl border border-navy-900/15 bg-white text-xs font-semibold text-navy-900 hover:border-gold-500 disabled:opacity-60"
+                    className="min-h-11 w-full cursor-pointer rounded-xl border border-navy-900/15 bg-white text-xs font-semibold text-navy-900 hover:border-gold-500 disabled:opacity-60"
                   >
                     Update Discount
                   </button>
@@ -808,9 +872,9 @@ export function EnrollmentDetailDrawer({
                                   onClick={() =>
                                     setVoidingId(voidingId === pay.id ? null : pay.id)
                                   }
-                                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full bg-white px-2.5 text-[11px] font-semibold text-crimson-600 hover:bg-crimson-100"
+                                  className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-white px-3.5 text-xs font-semibold text-crimson-600 hover:bg-crimson-100"
                                 >
-                                  <Ban className="h-3 w-3" />
+                                  <Ban className="h-3.5 w-3.5" />
                                   Void
                                 </button>
                               )}
@@ -840,7 +904,7 @@ export function EnrollmentDetailDrawer({
                                 <button
                                   type="button"
                                   onClick={() => setVoidingId(null)}
-                                  className="h-9 cursor-pointer rounded-full px-3 text-xs font-semibold text-navy-500"
+                                  className="min-h-11 cursor-pointer rounded-full px-4 text-xs font-semibold text-navy-500 hover:bg-mist-50"
                                 >
                                   Cancel
                                 </button>
@@ -848,7 +912,7 @@ export function EnrollmentDetailDrawer({
                                   type="button"
                                   disabled={voidPayment.isPending}
                                   onClick={() => void handleVoidPayment(pay.id)}
-                                  className="h-9 cursor-pointer rounded-full bg-crimson-600 px-4 text-xs font-semibold text-white disabled:opacity-60"
+                                  className="min-h-11 cursor-pointer rounded-full bg-crimson-600 px-4 text-xs font-semibold text-white disabled:opacity-60"
                                 >
                                   Confirm Void
                                 </button>
@@ -868,14 +932,30 @@ export function EnrollmentDetailDrawer({
                   Student Profile &amp; Official Documents
                 </h3>
                 <dl className="grid gap-3 rounded-2xl bg-mist-50 p-4 text-xs sm:grid-cols-2">
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-navy-500">Email</dt>
-                    <dd className="mt-0.5 font-medium text-navy-900">{enrollment.email}</dd>
+                    <dd className="mt-0.5 break-all font-medium text-navy-900">
+                      <a
+                        href={`mailto:${enrollment.email}`}
+                        className="text-navy-900 underline decoration-navy-900/25 hover:text-gold-600"
+                      >
+                        {enrollment.email}
+                      </a>
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-navy-500">Mobile</dt>
                     <dd className="tnum mt-0.5 font-medium text-navy-900">
-                      {enrollment.student_profile?.mobile_number ?? "—"}
+                      {enrollment.student_profile?.mobile_number ? (
+                        <a
+                          href={`tel:${enrollment.student_profile.mobile_number}`}
+                          className="text-navy-900 underline decoration-navy-900/25 hover:text-gold-600"
+                        >
+                          {enrollment.student_profile.mobile_number}
+                        </a>
+                      ) : (
+                        "—"
+                      )}
                     </dd>
                   </div>
                   <div>
@@ -913,12 +993,50 @@ export function EnrollmentDetailDrawer({
                       {enrollment.student_profile?.complete_address ?? "—"}
                     </dd>
                   </div>
+                  {(enrollment.student_profile?.facebook_profile ||
+                    enrollment.student_profile?.facebook_link) && (
+                    <div className="min-w-0 sm:col-span-2">
+                      <dt className="text-navy-500">Facebook Profile</dt>
+                      <dd className="mt-0.5 break-all font-medium text-navy-900">
+                        {enrollment.student_profile.facebook_link ? (
+                          <a
+                            href={normalizeExternalUrl(enrollment.student_profile.facebook_link)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-gold-600 underline decoration-gold-600/40 hover:text-navy-900"
+                          >
+                            {enrollment.student_profile.facebook_profile ??
+                              enrollment.student_profile.facebook_link}
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                          </a>
+                        ) : (
+                          enrollment.student_profile.facebook_profile
+                        )}
+                      </dd>
+                    </div>
+                  )}
                   <div>
                     <dt className="text-navy-500">Emergency Contact</dt>
                     <dd className="mt-0.5 font-medium text-navy-900">
-                      {enrollment.student_profile?.emergency_contact_name
-                        ? `${enrollment.student_profile.emergency_contact_name} (${enrollment.student_profile.emergency_contact_relationship ?? "Guardian"}) · ${enrollment.student_profile.emergency_contact_number ?? ""}`
-                        : "—"}
+                      {enrollment.student_profile?.emergency_contact_name ? (
+                        <>
+                          {enrollment.student_profile.emergency_contact_name} (
+                          {enrollment.student_profile.emergency_contact_relationship ?? "Guardian"})
+                          {enrollment.student_profile.emergency_contact_number && (
+                            <>
+                              {" · "}
+                              <a
+                                href={`tel:${enrollment.student_profile.emergency_contact_number}`}
+                                className="tnum text-navy-900 underline decoration-navy-900/25 hover:text-gold-600"
+                              >
+                                {enrollment.student_profile.emergency_contact_number}
+                              </a>
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        "—"
+                      )}
                     </dd>
                   </div>
                   <div>
@@ -990,7 +1108,7 @@ export function EnrollmentDetailDrawer({
                   <button
                     type="submit"
                     disabled={updateAccess.isPending}
-                    className="h-10 w-full cursor-pointer rounded-xl bg-navy-900 text-xs font-semibold text-white hover:bg-navy-800 disabled:opacity-60"
+                    className="min-h-11 w-full cursor-pointer rounded-xl bg-navy-900 text-xs font-semibold text-white hover:bg-navy-800 disabled:opacity-60"
                   >
                     Apply Access Status
                   </button>

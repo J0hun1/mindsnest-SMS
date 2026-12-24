@@ -39,6 +39,7 @@ export function AnnouncementsTab() {
   const [program, setProgram] = useState<"" | ProgramCode>("");
   const [batchId, setBatchId] = useState("");
   const [isPinned, setIsPinned] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -79,7 +80,7 @@ export function AnnouncementsTab() {
         <button
           type="button"
           onClick={() => setShowForm((prev) => !prev)}
-          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-navy-900 px-4 text-xs font-semibold text-white hover:bg-navy-800"
+          className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-navy-900 px-4 text-xs font-semibold text-white hover:bg-navy-800"
         >
           <Plus className="h-3.5 w-3.5 text-gold-400" />
           New Notice
@@ -96,8 +97,11 @@ export function AnnouncementsTab() {
         <form onSubmit={handleSubmit} className="mt-5 space-y-4 rounded-2xl bg-mist-50 p-4 sm:p-5">
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Category</label>
+              <label htmlFor="ann-category" className="block text-xs font-semibold text-navy-900">
+                Category
+              </label>
               <select
+                id="ann-category"
                 value={category}
                 onChange={(e) =>
                   setCategory(e.target.value as "schedule" | "announcement" | "reminder")
@@ -110,8 +114,11 @@ export function AnnouncementsTab() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Target Program</label>
+              <label htmlFor="ann-program" className="block text-xs font-semibold text-navy-900">
+                Target Program
+              </label>
               <select
+                id="ann-program"
                 value={program}
                 onChange={(e) => {
                   setProgram(e.target.value as "" | ProgramCode);
@@ -125,10 +132,11 @@ export function AnnouncementsTab() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900">
+              <label htmlFor="ann-batch" className="block text-xs font-semibold text-navy-900">
                 Specific Batch (Optional)
               </label>
               <select
+                id="ann-batch"
                 value={batchId}
                 onChange={(e) => setBatchId(e.target.value)}
                 className={INPUT_CLASS}
@@ -142,8 +150,11 @@ export function AnnouncementsTab() {
               </select>
             </div>
             <div className="sm:col-span-3">
-              <label className="block text-xs font-semibold text-navy-900">Title</label>
+              <label htmlFor="ann-title" className="block text-xs font-semibold text-navy-900">
+                Title
+              </label>
               <input
+                id="ann-title"
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -153,8 +164,11 @@ export function AnnouncementsTab() {
               />
             </div>
             <div className="sm:col-span-3">
-              <label className="block text-xs font-semibold text-navy-900">Message Body</label>
+              <label htmlFor="ann-body" className="block text-xs font-semibold text-navy-900">
+                Message Body
+              </label>
               <textarea
+                id="ann-body"
                 rows={3}
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
@@ -165,7 +179,7 @@ export function AnnouncementsTab() {
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-navy-900">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs font-semibold text-navy-900">
             <input
               type="checkbox"
               checked={isPinned}
@@ -179,14 +193,14 @@ export function AnnouncementsTab() {
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="h-10 cursor-pointer rounded-full px-4 text-xs font-semibold text-navy-500"
+              className="min-h-11 cursor-pointer rounded-full px-4 text-xs font-semibold text-navy-500 hover:bg-white/70"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={createAnnouncement.isPending}
-              className="h-10 cursor-pointer rounded-full bg-navy-900 px-5 text-xs font-semibold text-white disabled:opacity-60"
+              className="min-h-11 cursor-pointer rounded-full bg-navy-900 px-5 text-xs font-semibold text-white disabled:opacity-60"
             >
               {createAnnouncement.isPending ? "Publishing…" : "Publish Notice"}
             </button>
@@ -222,28 +236,56 @@ export function AnnouncementsTab() {
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-navy-500">{item.body}</p>
               </div>
-              <div className="flex shrink-0 items-start gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    void updateAnnouncement.mutateAsync({
-                      announcementId: item.id,
-                      payload: { is_pinned: !item.is_pinned },
-                    })
-                  }
-                  className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full bg-mist-50 px-3 text-xs font-semibold text-navy-900 hover:bg-mist-100"
-                >
-                  <Pin className={item.is_pinned ? "h-3.5 w-3.5 text-gold-600" : "h-3.5 w-3.5"} />
-                  {item.is_pinned ? "Pinned" : "Pin"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void deleteAnnouncement.mutateAsync(item.id)}
-                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-mist-50 text-crimson-600 hover:bg-crimson-100"
-                  aria-label={`Delete ${item.title}`}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {confirmDeleteId === item.id ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-mist-50 px-4 text-xs font-semibold text-navy-500 hover:bg-mist-100"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleteAnnouncement.isPending}
+                      onClick={() => {
+                        void deleteAnnouncement
+                          .mutateAsync(item.id)
+                          .finally(() => setConfirmDeleteId(null));
+                      }}
+                      className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-crimson-600 px-4 text-xs font-semibold text-white disabled:opacity-60"
+                    >
+                      Confirm Delete
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void updateAnnouncement.mutateAsync({
+                          announcementId: item.id,
+                          payload: { is_pinned: !item.is_pinned },
+                        })
+                      }
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-mist-50 px-3.5 text-xs font-semibold text-navy-900 hover:bg-mist-100"
+                    >
+                      <Pin
+                        className={item.is_pinned ? "h-3.5 w-3.5 text-gold-600" : "h-3.5 w-3.5"}
+                      />
+                      {item.is_pinned ? "Pinned" : "Pin"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(item.id)}
+                      className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-mist-50 text-crimson-600 hover:bg-crimson-100"
+                      aria-label={`Delete ${item.title}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </>
+                )}
               </div>
             </article>
           ))}

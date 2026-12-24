@@ -105,14 +105,16 @@ export function AdminDashboardPage() {
               tone={isAdmin ? "gold" : "navy"}
               label={isAdmin ? "Admin" : "Staff"}
               withDot={false}
+              className="hidden sm:inline-flex"
             />
             <button
               type="button"
               onClick={() => void logout()}
-              className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-navy-900/15 bg-white px-3.5 py-2 text-xs font-semibold text-navy-900 transition duration-150 hover:border-navy-900"
+              aria-label="Sign out"
+              className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-navy-900/15 bg-white px-3 py-2 text-xs font-semibold text-navy-900 transition duration-150 hover:border-navy-900 sm:min-w-0 sm:px-3.5"
             >
-              <LogOut className="h-3.5 w-3.5 text-navy-500" />
-              <span>Sign Out</span>
+              <LogOut className="h-4 w-4 text-navy-500 sm:h-3.5 sm:w-3.5" />
+              <span className="hidden sm:inline">Sign Out</span>
             </button>
           </>
         }
@@ -122,9 +124,17 @@ export function AdminDashboardPage() {
         {/* Top Title & Pill Navigation */}
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <h1 className="font-display text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-navy-900 sm:text-[32px]">
-              Operations Console
-            </h1>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-display text-[28px] font-semibold leading-[34px] tracking-[-0.02em] text-navy-900 sm:text-[32px]">
+                Operations Console
+              </h1>
+              <StatusBadge
+                tone={isAdmin ? "gold" : "navy"}
+                label={isAdmin ? "Admin" : "Staff"}
+                withDot={false}
+                className="sm:hidden"
+              />
+            </div>
             <p className="mt-1 text-sm text-navy-500">
               Mind&apos;s Nest Review Center Davao · Signed in as {user?.full_name}
             </p>
@@ -132,7 +142,7 @@ export function AdminDashboardPage() {
 
           <nav
             aria-label="Operations console sections"
-            className="flex gap-1.5 overflow-x-auto pb-1 md:pb-0"
+            className="flex flex-wrap gap-2"
           >
             {visibleTabs.map((tab) => {
               const Icon = tab.icon;
@@ -143,7 +153,7 @@ export function AdminDashboardPage() {
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    "inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition duration-150",
+                    "inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition duration-150",
                     active
                       ? "bg-navy-900 text-white"
                       : "bg-white text-navy-500 hover:text-navy-900",

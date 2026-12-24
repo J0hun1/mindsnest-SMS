@@ -86,7 +86,7 @@ export function StaffUsersTab() {
             setShowCreate((prev) => !prev);
             setError(null);
           }}
-          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-navy-900 px-4 text-xs font-semibold text-white hover:bg-navy-800"
+          className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-navy-900 px-4 text-xs font-semibold text-white hover:bg-navy-800"
         >
           <Plus className="h-3.5 w-3.5 text-gold-400" />
           Add Staff / Admin
@@ -108,8 +108,11 @@ export function StaffUsersTab() {
         <form onSubmit={handleCreate} className="mt-5 space-y-4 rounded-2xl bg-mist-50 p-4 sm:p-5">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Full Name</label>
+              <label htmlFor="staff-create-name" className="block text-xs font-semibold text-navy-900">
+                Full Name
+              </label>
               <input
+                id="staff-create-name"
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -119,8 +122,14 @@ export function StaffUsersTab() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Email Address</label>
+              <label
+                htmlFor="staff-create-email"
+                className="block text-xs font-semibold text-navy-900"
+              >
+                Email Address
+              </label>
               <input
+                id="staff-create-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -130,8 +139,11 @@ export function StaffUsersTab() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900">Role</label>
+              <label htmlFor="staff-create-role" className="block text-xs font-semibold text-navy-900">
+                Role
+              </label>
               <select
+                id="staff-create-role"
                 value={role}
                 onChange={(e) => setRole(e.target.value as "staff" | "admin")}
                 className={INPUT_CLASS}
@@ -141,10 +153,14 @@ export function StaffUsersTab() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900">
+              <label
+                htmlFor="staff-create-password"
+                className="block text-xs font-semibold text-navy-900"
+              >
                 Initial Password (min 8 chars)
               </label>
               <input
+                id="staff-create-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -158,14 +174,14 @@ export function StaffUsersTab() {
             <button
               type="button"
               onClick={() => setShowCreate(false)}
-              className="h-10 cursor-pointer rounded-full px-4 text-xs font-semibold text-navy-500"
+              className="min-h-11 cursor-pointer rounded-full px-4 text-xs font-semibold text-navy-500 hover:bg-white/70"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={createUser.isPending}
-              className="h-10 cursor-pointer rounded-full bg-navy-900 px-5 text-xs font-semibold text-white disabled:opacity-60"
+              className="min-h-11 cursor-pointer rounded-full bg-navy-900 px-5 text-xs font-semibold text-white disabled:opacity-60"
             >
               {createUser.isPending ? "Creating…" : "Create Account"}
             </button>
@@ -207,7 +223,7 @@ export function StaffUsersTab() {
                       onClick={() =>
                         setResetUserId(resetUserId === account.id ? null : account.id)
                       }
-                      className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full bg-mist-50 px-3 text-xs font-semibold text-navy-900 hover:bg-mist-100"
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-mist-50 px-3.5 text-xs font-semibold text-navy-900 hover:bg-mist-100"
                     >
                       <KeyRound className="h-3.5 w-3.5 text-gold-500" />
                       Reset Password
@@ -222,7 +238,7 @@ export function StaffUsersTab() {
                               payload: { role: account.role === "admin" ? "staff" : "admin" },
                             })
                           }
-                          className="inline-flex h-9 cursor-pointer items-center rounded-full bg-mist-50 px-3 text-xs font-semibold text-navy-900 hover:bg-mist-100"
+                          className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-mist-50 px-3.5 text-xs font-semibold text-navy-900 hover:bg-mist-100"
                         >
                           Make {account.role === "admin" ? "Staff" : "Admin"}
                         </button>
@@ -234,7 +250,7 @@ export function StaffUsersTab() {
                               payload: { is_active: !account.is_active },
                             })
                           }
-                          className="inline-flex h-9 cursor-pointer items-center rounded-full bg-mist-50 px-3 text-xs font-semibold text-crimson-600 hover:bg-crimson-100"
+                          className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-mist-50 px-3.5 text-xs font-semibold text-crimson-600 hover:bg-crimson-100"
                         >
                           {account.is_active ? "Deactivate" : "Reactivate"}
                         </button>

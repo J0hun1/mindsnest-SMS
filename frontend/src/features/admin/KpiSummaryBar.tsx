@@ -114,8 +114,8 @@ export function KpiSummaryBar({ kpis, isLoading, onQuickFilter }: KpiSummaryBarP
                     : 0;
                 return (
                   <div key={batch.batch_id} className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="truncate font-semibold text-navy-900">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
+                      <span className="font-semibold text-navy-900">
                         {batch.name}{" "}
                         <span className="font-normal text-navy-500">({batch.code})</span>
                       </span>
