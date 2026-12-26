@@ -17,7 +17,7 @@ from app.core.config import settings
 from app.core.exceptions import AppError
 from app.models.enrollment import Batch, Enrollment, Payment
 from app.models.operations import AuditLog, OutboxJob
-from app.models.user import User
+from app.models.user import StudentProfile, User
 from app.schemas.admin import (
     AccessStatusUpdateRequest,
     AdminAuditLogOut,
@@ -315,6 +315,7 @@ def serialize_admin_enrollment_detail(
             emergency_contact_relationship=profile.emergency_contact_relationship,
             has_id_photo=bool(profile.id_photo_storage_key),
             has_valid_id=bool(profile.valid_id_storage_key),
+            has_valid_id_back=bool(profile.valid_id_back_storage_key),
         )
         if profile is not None
         else None
@@ -572,12 +573,22 @@ def _build_enrollment_filters(
                 Payment.reference_number.ilike(pattern),
             )
         )
+        profile_match = exists(
+            select(StudentProfile.user_id).where(
+                StudentProfile.user_id == Enrollment.user_id,
+                or_(
+                    StudentProfile.school_name.ilike(pattern),
+                    StudentProfile.course_degree.ilike(pattern),
+                ),
+            )
+        )
         predicates.append(
             or_(
                 User.full_name.ilike(pattern),
                 User.email.ilike(pattern),
                 Enrollment.reference_number.ilike(pattern),
                 payment_ref_match,
+                profile_match,
             )
         )
     return predicates
@@ -652,7 +663,17 @@ def list_admin_enrollments(
 
     items: list[AdminEnrollmentQueueItemOut] = []
     for e in enrollments:
-        latest_payment = e.payments[0] if e.payments else None
+        latest_payment = (
+            next((p for p in e.payments if p.status != "voided"), None)
+            or (e.payments[0] if e.payments else None)
+        )
+        latest_payment_date = (
+            (latest_payment.paid_at or latest_payment.verified_at or latest_payment.created_at)
+            if latest_payment is not None
+            else None
+        )
+        verified_payment_count = sum(1 for p in e.payments if p.status == "verified")
+        pending_payment_count = sum(1 for p in e.payments if p.status == "for_verification")
         has_pending_receipt = any(
             p.status == "for_verification" and bool(p.receipt_r2_key) for p in e.payments
         )
@@ -672,10 +693,14 @@ def list_admin_enrollments(
                 email=e.user.email,
                 mobile_number=profile.mobile_number if profile else None,
                 school_name=profile.school_name if profile else None,
+                course_degree=profile.course_degree if profile else None,
+                graduation_year=profile.graduation_year if profile else None,
                 program=e.program,  # type: ignore[arg-type]
                 batch_id=e.batch_id,
                 batch_code=e.batch.code,
                 batch_name=e.batch.name,
+                exam_attempt_status=e.exam_attempt_status,  # type: ignore[arg-type]
+                is_first_time_mnrc=e.is_first_time_mnrc,
                 review_phase=e.review_phase,  # type: ignore[arg-type]
                 preferred_payment_method=e.preferred_payment_method,  # type: ignore[arg-type]
                 status=e.status,  # type: ignore[arg-type]
@@ -693,8 +718,26 @@ def list_admin_enrollments(
                     if latest_payment is not None
                     else None
                 ),
+                latest_payment_reference=(
+                    latest_payment.reference_number if latest_payment is not None else None
+                ),
+                latest_payment_channel=(
+                    latest_payment.channel  # type: ignore[arg-type]
+                    if latest_payment is not None
+                    else None
+                ),
+                latest_payment_amount_centavos=(
+                    latest_payment.amount_centavos if latest_payment is not None else None
+                ),
+                latest_payment_date=latest_payment_date,
+                verified_payment_count=verified_payment_count,
+                pending_payment_count=pending_payment_count,
                 has_pending_receipt=has_pending_receipt,
                 receipt_duplicate_warning=dup_warning,
+                has_id_photo=bool(profile and profile.id_photo_storage_key),
+                has_valid_id=bool(profile and profile.valid_id_storage_key),
+                has_valid_id_back=bool(profile and profile.valid_id_back_storage_key),
+                has_signature=bool(e.signature_storage_key),
                 created_at=e.created_at,
                 approved_at=e.approved_at,
             )
@@ -735,6 +778,8 @@ def _resolve_enrollment_document_key(
         key = enrollment.user.student_profile.id_photo_storage_key
     elif doc_kind == "valid_id" and enrollment.user.student_profile:
         key = enrollment.user.student_profile.valid_id_storage_key
+    elif doc_kind == "valid_id_back" and enrollment.user.student_profile:
+        key = enrollment.user.student_profile.valid_id_back_storage_key
 
     if not key:
         raise AppError(

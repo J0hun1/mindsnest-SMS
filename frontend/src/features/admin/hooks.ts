@@ -73,6 +73,7 @@ function useInvalidateEnrollmentCaches() {
     void queryClient.invalidateQueries({ queryKey: ["admin", "enrollments"] });
     void queryClient.invalidateQueries({ queryKey: ["admin", "audit-logs"] });
     void queryClient.invalidateQueries({ queryKey: ["admin", "batches"] });
+    void queryClient.invalidateQueries({ queryKey: ["batches"] });
     if (enrollmentId) {
       void queryClient.invalidateQueries({ queryKey: ["admin", "enrollment", enrollmentId] });
     }

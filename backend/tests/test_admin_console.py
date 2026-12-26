@@ -91,6 +91,7 @@ def _create_student_enrollment(
     payment_method: str = "cash",
     proof_bytes: bytes | None = None,
     payment_ref: str | None = None,
+    include_id_back: bool = False,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "batch_id": batch_id,
@@ -126,6 +127,8 @@ def _create_student_enrollment(
         "valid_id": ("gov.png", _make_png((201, 161, 72)), "image/png"),
         "signature": ("sig.png", _make_png((255, 255, 255)), "image/png"),
     }
+    if include_id_back:
+        files["valid_id_back"] = ("gov_back.png", _make_png((20, 90, 160)), "image/png")
     if proof_bytes is not None:
         files["payment_proof"] = ("proof.png", proof_bytes, "image/png")
 
@@ -373,6 +376,7 @@ def test_verify_flag_proof_document_streaming_and_duplicate_sha256_detection(
         payment_method="bdo",
         proof_bytes=same_receipt,
         payment_ref="BDO-111",
+        include_id_back=True,
     )
     e2 = _create_student_enrollment(
         client,
@@ -403,13 +407,33 @@ def test_verify_flag_proof_document_streaming_and_duplicate_sha256_detection(
     assert img_resp.status_code == 200
     assert img_resp.headers["content-type"] == "image/webp"
 
-    for doc_kind in ("id_photo", "valid_id", "signature"):
+    for doc_kind in ("id_photo", "valid_id", "valid_id_back", "signature"):
         doc_resp = client.get(
             f"/api/v1/admin/enrollments/{e1['id']}/documents/{doc_kind}",
             headers={"Authorization": f"Bearer {staff_tok}"},
         )
         assert doc_resp.status_code == 200
         assert doc_resp.headers["content-type"] == "image/webp"
+
+    detail_e1 = client.get(
+        f"/api/v1/admin/enrollments/{e1['id']}",
+        headers={"Authorization": f"Bearer {staff_tok}"},
+    )
+    assert detail_e1.status_code == 200
+    assert detail_e1.json()["student_profile"]["has_valid_id_back"] is True
+
+    # Passport case: e2 omitted valid_id_back -> flag is False and endpoint returns 404
+    detail_e2 = client.get(
+        f"/api/v1/admin/enrollments/{e2['id']}",
+        headers={"Authorization": f"Bearer {staff_tok}"},
+    )
+    assert detail_e2.status_code == 200
+    assert detail_e2.json()["student_profile"]["has_valid_id_back"] is False
+    missing_back = client.get(
+        f"/api/v1/admin/enrollments/{e2['id']}/documents/valid_id_back",
+        headers={"Authorization": f"Bearer {staff_tok}"},
+    )
+    assert missing_back.status_code == 404
 
     # Flag p2 -> moves pending enrollment to incomplete
     flag_resp = client.post(
@@ -660,3 +684,82 @@ def test_honors_promo_discount_access_batches_users_announcements_export_and_ema
     assert len(sent_calls) == 1
     assert sent_calls[0]["headers"]["Authorization"] == "Bearer re_test_key"
     assert sent_calls[0]["json"]["to"] == ["ana@gmail.com"]
+
+
+def test_admin_enrollment_queue_student_and_payment_fields_and_search(
+    client: TestClient,
+    db_session: Session,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "storage_backend", "local")
+    monkeypatch.setattr(settings, "local_upload_dir", str(tmp_path / "uploads"))
+
+    _, student_tok = _make_user(
+        db_session,
+        email="queue-stu@gmail.com",
+        full_name="REYES, CLARA M.",
+        role="student",
+        google_sub="q-stu-1",
+    )
+    _, staff_tok = _make_user(
+        db_session, email="queue-staff@mnrcdavao.com", full_name="Queue Staff", role="staff"
+    )
+    batch = _make_batch(db_session, code="PNLE-QUEUE-B1")
+    enr = _create_student_enrollment(
+        client,
+        student_token=student_tok,
+        batch_id=str(batch.id),
+        full_name="REYES, CLARA M.",
+        include_id_back=True,
+    )
+
+    pay_resp = client.post(
+        f"/api/v1/admin/enrollments/{enr['id']}/payments",
+        headers={"Authorization": f"Bearer {staff_tok}"},
+        json={
+            "payment_type": "downpayment",
+            "channel": "manual_gcash",
+            "amount_centavos": 500_000,
+            "reference_number": "OR-2026-8888",
+            "note": "Initial downpayment via GCash",
+        },
+    )
+    assert pay_resp.status_code == 201, pay_resp.text
+
+    list_resp = client.get(
+        "/api/v1/admin/enrollments",
+        headers={"Authorization": f"Bearer {staff_tok}"},
+    )
+    assert list_resp.status_code == 200, list_resp.text
+    items = list_resp.json()["items"]
+    match = next(row for row in items if row["id"] == enr["id"])
+
+    # Student directory fields
+    assert match["course_degree"] == "BS Nursing"
+    assert match["graduation_year"] == 2026
+    assert match["exam_attempt_status"] == "first_timer"
+    assert match["is_first_time_mnrc"] is True
+    assert match["has_id_photo"] is True
+    assert match["has_valid_id"] is True
+    assert match["has_valid_id_back"] is True
+    assert match["has_signature"] is True
+
+    # Payment monitoring fields
+    assert match["latest_payment_reference"] == "OR-2026-8888"
+    assert match["latest_payment_channel"] == "manual_gcash"
+    assert match["latest_payment_amount_centavos"] == 500_000
+    assert match["latest_payment_date"] is not None
+    assert match["verified_payment_count"] == 1
+    assert match["pending_payment_count"] == 0
+
+    # Search by school and course/degree
+    for term in ("San Pedro", "BS Nursing"):
+        search_resp = client.get(
+            "/api/v1/admin/enrollments",
+            params={"search": term},
+            headers={"Authorization": f"Bearer {staff_tok}"},
+        )
+        assert search_resp.status_code == 200
+        ids = [row["id"] for row in search_resp.json()["items"]]
+        assert enr["id"] in ids

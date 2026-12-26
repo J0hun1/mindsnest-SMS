@@ -8,7 +8,7 @@ export const MNRC_PAYMENT_AGREEMENT_CLAUSES: ReadonlyArray<{
 }> = [
   {
     heading: "1. Official Enrollment & Seat Confirmation",
-    body: "Submission of this Pre-Registration Form reserves a temporary slot only. Enrollment is deemed official solely upon verified receipt of the required registration fee / downpayment by Mind's Nest Review Center – Davao and completion of the Pink Form at the Main Office.",
+    body: "Submission of this Pre-Registration Form reserves a temporary slot only. Enrollment is deemed official solely upon verified receipt of the required downpayment by Mind's Nest Review Center – Davao and completion of the Pink Form at the Main Office.",
   },
   {
     heading: "2. Tuition & Installment Settlement",
@@ -16,7 +16,7 @@ export const MNRC_PAYMENT_AGREEMENT_CLAUSES: ReadonlyArray<{
   },
   {
     heading: "3. Non-Refundable & Non-Transferable Policy",
-    body: "Registration fees, downpayments, and review payments made to Mind's Nest Review Center – Davao are non-refundable and non-transferable to another person once processed, except in documented force majeure circumstances approved in writing by management.",
+    body: "Downpayments and review payments made to Mind's Nest Review Center – Davao are non-refundable and non-transferable to another person once processed, except in documented force majeure circumstances approved in writing by management.",
   },
   {
     heading: "4. Latin Honors & Discount Verification",

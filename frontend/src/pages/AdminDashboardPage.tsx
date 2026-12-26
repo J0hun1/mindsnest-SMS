@@ -29,7 +29,11 @@ export function AdminDashboardPage() {
   const isAdmin = user?.role === "admin";
 
   const [activeTab, setActiveTab] = useState<AdminTabId>("enrollments");
-  const [selectedEnrollmentId, setSelectedEnrollmentId] = useState<string | null>(null);
+  const [queueSubTab, setQueueSubTab] = useState<"payments" | "students">("payments");
+  const [selectedEnrollment, setSelectedEnrollment] = useState<{
+    id: string;
+    initialTab: "payments" | "profile";
+  } | null>(null);
   const [queueFilters, setQueueFilters] = useState<AdminEnrollmentQueryParams>({
     search: "",
     program: "",
@@ -72,6 +76,7 @@ export function AdminDashboardPage() {
         page: 1,
       }));
     } else if (preset === "pending_verification") {
+      setQueueSubTab("payments");
       setQueueFilters((prev) => ({
         ...prev,
         payment_status: "",
@@ -79,6 +84,7 @@ export function AdminDashboardPage() {
         page: 1,
       }));
     } else if (preset === "flagged") {
+      setQueueSubTab("payments");
       setQueueFilters((prev) => ({
         ...prev,
         payment_status: "flagged",
@@ -179,9 +185,13 @@ export function AdminDashboardPage() {
         {/* Active Tab Workspace */}
         {activeTab === "enrollments" && (
           <EnrollmentQueueTab
+            activeSubTab={queueSubTab}
+            onSubTabChange={setQueueSubTab}
             filters={queueFilters}
             onFiltersChange={setQueueFilters}
-            onSelectEnrollment={setSelectedEnrollmentId}
+            onSelectEnrollment={(id, initialTab) =>
+              setSelectedEnrollment({ id, initialTab })
+            }
           />
         )}
         {activeTab === "audit" && isAdmin && <AuditLogTab />}
@@ -190,11 +200,12 @@ export function AdminDashboardPage() {
         {activeTab === "users" && isAdmin && <StaffUsersTab />}
       </main>
 
-      {selectedEnrollmentId && (
+      {selectedEnrollment && (
         <EnrollmentDetailDrawer
-          enrollmentId={selectedEnrollmentId}
+          enrollmentId={selectedEnrollment.id}
+          initialTab={selectedEnrollment.initialTab}
           isAdmin={isAdmin}
-          onClose={() => setSelectedEnrollmentId(null)}
+          onClose={() => setSelectedEnrollment(null)}
         />
       )}
     </div>

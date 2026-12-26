@@ -402,7 +402,8 @@ def test_multipart_official_mnrc_preregistration_uploads_webp_and_creates_pendin
         data={"payload": json.dumps(payload)},
         files={
             "id_photo": ("2x2.png", _make_png_bytes((11, 31, 51)), "image/png"),
-            "valid_id": ("gov_id.png", _make_png_bytes((201, 161, 72)), "image/png"),
+            "valid_id": ("gov_id_front.png", _make_png_bytes((201, 161, 72)), "image/png"),
+            "valid_id_back": ("gov_id_back.png", _make_png_bytes((20, 90, 160)), "image/png"),
             "signature": ("sig.png", _make_png_bytes((255, 255, 255)), "image/png"),
             "payment_proof": ("bdo_receipt.png", _make_png_bytes((21, 115, 78)), "image/png"),
         },
@@ -430,6 +431,9 @@ def test_multipart_official_mnrc_preregistration_uploads_webp_and_creates_pendin
     assert (tmp_path / "uploads" / profile.id_photo_storage_key).is_file()
     assert profile.valid_id_storage_key is not None
     assert (tmp_path / "uploads" / profile.valid_id_storage_key).is_file()
+    assert profile.valid_id_back_storage_key is not None
+    assert profile.valid_id_back_storage_key.endswith(".webp")
+    assert (tmp_path / "uploads" / profile.valid_id_back_storage_key).is_file()
 
 
 def test_nle_bridging_phase_pricing_honorable_mention_and_rtle_guard(

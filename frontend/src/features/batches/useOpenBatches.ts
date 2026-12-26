@@ -8,6 +8,7 @@ export function useOpenBatches(program?: ProgramCode) {
   return useQuery({
     queryKey: ["batches", "open", program ?? "ALL"],
     queryFn: () => apiFetch<PublicBatch[]>(`/batches${query}`, { skipAuthRefresh: true }),
-    staleTime: 60_000,
+    staleTime: 10_000,
+    refetchOnWindowFocus: true,
   });
 }

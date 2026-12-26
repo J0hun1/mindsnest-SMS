@@ -1,9 +1,20 @@
-import { useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Search, X } from "lucide-react";
 
+import { FilterDropdown, type FilterDropdownOption } from "@/components/ui/FilterDropdown";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAdminAuditLogs } from "@/features/admin/hooks";
+
+const ENTITY_TYPE_OPTIONS: FilterDropdownOption[] = [
+  { value: "", label: "All Entity Types" },
+  { value: "payment", label: "Payments" },
+  { value: "enrollment", label: "Enrollments" },
+  { value: "batch", label: "Batches" },
+  { value: "user", label: "Staff & Admin Users" },
+  { value: "announcement", label: "Announcements" },
+  { value: "export", label: "Roster Exports" },
+];
 
 function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat("en-PH", {
@@ -17,10 +28,23 @@ function formatDateTime(iso: string): string {
 }
 
 export function AuditLogTab() {
+  const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [entityType, setEntityType] = useState("");
   const [page, setPage] = useState(1);
   const [expandedId, setExpandedId] = useState<number | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSearch((prev) => {
+        if (prev !== searchInput) {
+          setPage(1);
+        }
+        return searchInput;
+      });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
 
   const logsQuery = useAdminAuditLogs({
     search,
@@ -48,33 +72,37 @@ export function AuditLogTab() {
         <div className="relative sm:col-span-2">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-500" />
           <input
-            type="search"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
+            type="text"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search actor name, email, action, or note"
-            className="h-11 w-full rounded-xl border border-mist-200 bg-white pl-10 pr-3.5 text-base text-navy-900 placeholder:text-navy-500/60 focus:border-gold-500 sm:text-sm"
+            className="h-11 w-full rounded-xl border border-navy-900/12 bg-white pl-10 pr-10 text-base text-navy-900 placeholder:text-navy-500/65 focus:border-gold-500 focus:outline-none sm:text-sm"
           />
+          {searchInput && (
+            <button
+              type="button"
+              aria-label="Clear audit search"
+              onClick={() => {
+                setSearchInput("");
+                setSearch("");
+                setPage(1);
+              }}
+              className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-navy-500 transition hover:bg-mist-50 hover:text-navy-900"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
-        <select
-          aria-label="Filter by entity type"
+        <FilterDropdown
+          label="Filter by entity type"
           value={entityType}
-          onChange={(e) => {
-            setEntityType(e.target.value);
+          options={ENTITY_TYPE_OPTIONS}
+          onChange={(next) => {
+            setEntityType(next);
             setPage(1);
           }}
-          className="h-11 rounded-xl border border-mist-200 bg-white px-3 text-base text-navy-900 focus:border-gold-500 sm:text-sm"
-        >
-          <option value="">All Entity Types</option>
-          <option value="payment">Payments</option>
-          <option value="enrollment">Enrollments</option>
-          <option value="batch">Batches</option>
-          <option value="user">Staff &amp; Admin Users</option>
-          <option value="announcement">Announcements</option>
-          <option value="export">Roster Exports</option>
-        </select>
+          align="right"
+        />
       </div>
 
       {logsQuery.isLoading ? (

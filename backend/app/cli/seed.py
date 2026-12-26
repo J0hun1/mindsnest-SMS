@@ -27,7 +27,7 @@ DEFAULT_BATCHES = (
         "modality": "F2F",
         "capacity": 200,
         "tuition_centavos": 2550000,  # ₱25,500.00 (Full Package; Final Coaching Included)
-        "min_downpayment_centavos": 500000,  # ₱5,000.00 (Registration Fee)
+        "min_downpayment_centavos": 500000,  # ₱5,000.00 (Downpayment)
         "cum_laude_discount_centavos": 510000,  # 20% off ₱25,500
         "magna_cum_laude_discount_centavos": 765000,  # 30% off ₱25,500
         "summa_cum_laude_discount_centavos": 1275000,  # 50% off ₱25,500
@@ -44,7 +44,7 @@ DEFAULT_BATCHES = (
         "modality": "F2F",
         "capacity": 200,
         "tuition_centavos": 2550000,  # ₱25,500.00 (Full Package; Final Coaching Included)
-        "min_downpayment_centavos": 500000,  # ₱5,000.00 (Registration Fee)
+        "min_downpayment_centavos": 500000,  # ₱5,000.00 (Downpayment)
         "cum_laude_discount_centavos": 510000,  # 20% off ₱25,500
         "magna_cum_laude_discount_centavos": 765000,  # 30% off ₱25,500
         "summa_cum_laude_discount_centavos": 1275000,  # 50% off ₱25,500
@@ -59,7 +59,7 @@ DEFAULT_BATCHES = (
 RETIRED_BATCH_CODES = ("PNLE-2027-BRIDGING",)
 
 
-def seed_admin() -> None:
+def seed_admin(*, reset_password: bool = False) -> None:
     if not settings.seed_admin_email or not settings.seed_admin_password:
         print(
             "Skipping admin seed: set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD in .env.",
@@ -71,6 +71,19 @@ def seed_admin() -> None:
     with SessionLocal() as db:
         existing = db.scalar(select(User).where(func.lower(User.email) == email))
         if existing is not None:
+            if reset_password:
+                if settings.app_env == "production":
+                    print(
+                        "[SKIP] Refusing to reset admin password in production.",
+                        file=sys.stderr,
+                    )
+                    return
+                existing.password_hash = hash_password(settings.seed_admin_password)
+                existing.role = "admin"
+                existing.is_active = True
+                db.commit()
+                print(f"[UPDATED] Admin password reset for: {existing.email}")
+                return
             print(f"[OK] Admin user already exists: {existing.email} (role={existing.role})")
             return
 
@@ -222,9 +235,14 @@ def main() -> None:
         action="store_true",
         help="Development only: seed a demo staff account.",
     )
+    parser.add_argument(
+        "--reset-admin-password",
+        action="store_true",
+        help="Development only: reset the seeded admin user's password to SEED_ADMIN_PASSWORD.",
+    )
     args = parser.parse_args()
 
-    seed_admin()
+    seed_admin(reset_password=args.reset_admin_password)
     if args.with_batches or args.sync_batches:
         seed_batches(sync_existing=args.sync_batches)
         seed_announcements()

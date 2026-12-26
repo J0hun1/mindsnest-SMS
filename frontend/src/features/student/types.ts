@@ -136,6 +136,7 @@ export interface PreRegistrationSubmission {
   payload: PreRegistrationPayload;
   idPhoto: File;
   validId: File;
+  validIdBack?: File | null;
   signature: File;
   paymentProof?: File | null;
 }

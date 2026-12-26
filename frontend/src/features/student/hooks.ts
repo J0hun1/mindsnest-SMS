@@ -30,6 +30,7 @@ export function useCreateEnrollment() {
       payload,
       idPhoto,
       validId,
+      validIdBack,
       signature,
       paymentProof,
     }: PreRegistrationSubmission) => {
@@ -37,6 +38,9 @@ export function useCreateEnrollment() {
       formData.append("payload", JSON.stringify(payload));
       formData.append("id_photo", idPhoto);
       formData.append("valid_id", validId);
+      if (validIdBack) {
+        formData.append("valid_id_back", validIdBack);
+      }
       formData.append("signature", signature);
       if (paymentProof) {
         formData.append("payment_proof", paymentProof);

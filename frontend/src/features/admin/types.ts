@@ -18,7 +18,7 @@ export type ManualPaymentChannel =
   | "manual_security_bank"
   | "manual_bank_transfer";
 
-export type DocumentKind = "id_photo" | "valid_id" | "signature";
+export type DocumentKind = "id_photo" | "valid_id" | "valid_id_back" | "signature";
 
 export interface PaginationMeta {
   page: number;
@@ -63,10 +63,14 @@ export interface AdminEnrollmentQueueItem {
   email: string;
   mobile_number: string | null;
   school_name: string | null;
+  course_degree: string | null;
+  graduation_year: number | null;
   program: ProgramCode;
   batch_id: string;
   batch_code: string;
   batch_name: string;
+  exam_attempt_status: ExamAttemptStatus;
+  is_first_time_mnrc: boolean;
   review_phase: ReviewPhase;
   preferred_payment_method: PreferredPaymentMethod;
   status: EnrollmentStatus;
@@ -80,8 +84,18 @@ export interface AdminEnrollmentQueueItem {
   balance_centavos: number;
   latest_payment_id: string | null;
   latest_payment_status: PaymentItemStatus | null;
+  latest_payment_reference: string | null;
+  latest_payment_channel: PaymentChannel | null;
+  latest_payment_amount_centavos: number | null;
+  latest_payment_date: string | null;
+  verified_payment_count: number;
+  pending_payment_count: number;
   has_pending_receipt: boolean;
   receipt_duplicate_warning: boolean;
+  has_id_photo: boolean;
+  has_valid_id: boolean;
+  has_valid_id_back: boolean;
+  has_signature: boolean;
   created_at: string;
   approved_at: string | null;
 }
@@ -118,6 +132,7 @@ export interface AdminStudentProfileDetail {
   emergency_contact_relationship: string | null;
   has_id_photo: boolean;
   has_valid_id: boolean;
+  has_valid_id_back: boolean;
 }
 
 export interface AdminPaymentItem {

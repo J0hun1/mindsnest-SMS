@@ -2,7 +2,19 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowRight, Calendar, Check, Copy, Paperclip, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  Check,
+  CheckCircle2,
+  Copy,
+  IdCard,
+  Paperclip,
+  PenLine,
+  Receipt,
+  ShieldCheck,
+  UserSquare2,
+} from "lucide-react";
 
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -34,8 +46,14 @@ const PH_MOBILE_REGEX = /^(?:\+63|63|0)9\d{9}$/;
 
 const preRegSchema = z.object({
   batch_id: z.string().min(1, "Select your review program first."),
-  exam_attempt_status: z.enum(["first_timer", "repeater"]),
-  is_first_time_mnrc: z.boolean(),
+  exam_attempt_status: z.enum(["first_timer", "repeater"], {
+    required_error: "Please select Yes or No.",
+    invalid_type_error: "Please select Yes or No.",
+  }),
+  is_first_time_mnrc: z.boolean({
+    required_error: "Please select Yes or No.",
+    invalid_type_error: "Please select Yes or No.",
+  }),
   full_name: z
     .string()
     .trim()
@@ -146,6 +164,20 @@ function cleanBatchTitle(name: string): string {
   return name.replace(/\s*[—–-]?\s*Batch\s+\d+\s*\(Face-to-Face\)/gi, "").trim();
 }
 
+function handleUppercaseChange(
+  e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+): void {
+  const start = e.target.selectionStart;
+  const end = e.target.selectionEnd;
+  const upper = e.target.value.toUpperCase();
+  if (e.target.value !== upper) {
+    e.target.value = upper;
+    if (start !== null && end !== null) {
+      e.target.setSelectionRange(start, end);
+    }
+  }
+}
+
 function getExamQuestion(program: "PNLE" | "RTLE"): string {
   return program === "PNLE"
     ? "Taking the Nurse Licensure Exam (NLE) for the 1st time?"
@@ -159,7 +191,7 @@ interface PreRegistrationFormProps {
   onCancel?: () => void;
 }
 
-const DRAFT_STORAGE_PREFIX = "mnrc:prereg-draft:";
+const DRAFT_STORAGE_PREFIX = "mnrc:prereg-draft-v2:";
 
 function readDraft(storageKey: string | null): Partial<PreRegFormValues> | null {
   if (!storageKey) return null;
@@ -209,6 +241,7 @@ export function PreRegistrationForm({
 
   const [idPhotoFile, setIdPhotoFile] = useState<File | null>(null);
   const [validIdFile, setValidIdFile] = useState<File | null>(null);
+  const [validIdBackFile, setValidIdBackFile] = useState<File | null>(null);
   const [signatureFile, setSignatureFile] = useState<File | null>(null);
   const [paymentProofFile, setPaymentProofFile] = useState<File | null>(null);
   const [fileErrors, setFileErrors] = useState<{
@@ -223,24 +256,25 @@ export function PreRegistrationForm({
 
   const baseDefaults: Partial<PreRegFormValues> = {
     batch_id: initialBatchId ?? "",
-    exam_attempt_status: "first_timer",
-    is_first_time_mnrc: true,
+    exam_attempt_status: undefined,
+    is_first_time_mnrc: undefined,
     full_name: (user?.full_name ?? "").toUpperCase(),
     date_of_birth: user?.student_profile?.date_of_birth ?? "",
-    complete_address: user?.student_profile?.complete_address ?? "",
+    complete_address: (user?.student_profile?.complete_address ?? "").toUpperCase(),
     mobile_number: user?.student_profile?.mobile_number ?? "",
-    course_degree: user?.student_profile?.course_degree ?? "",
-    school_name: user?.student_profile?.school_name ?? "",
+    course_degree: (user?.student_profile?.course_degree ?? "").toUpperCase(),
+    school_name: (user?.student_profile?.school_name ?? "").toUpperCase(),
     graduation_year: user?.student_profile?.graduation_year ?? new Date().getFullYear(),
     latin_honors_claim: "none",
     referral_source: "",
     referral_name: "",
-    facebook_profile: user?.student_profile?.facebook_profile ?? "",
+    facebook_profile: (user?.student_profile?.facebook_profile ?? "").toUpperCase(),
     facebook_link: user?.student_profile?.facebook_link ?? "",
-    emergency_contact_name: user?.student_profile?.emergency_contact_name ?? "",
+    emergency_contact_name: (user?.student_profile?.emergency_contact_name ?? "").toUpperCase(),
     emergency_contact_number: user?.student_profile?.emergency_contact_number ?? "",
-    emergency_contact_relationship:
-      user?.student_profile?.emergency_contact_relationship ?? "",
+    emergency_contact_relationship: (
+      user?.student_profile?.emergency_contact_relationship ?? ""
+    ).toUpperCase(),
     review_phase: "full_review",
     preferred_payment_method: "cash",
     initial_payment_amount_php: "",
@@ -362,7 +396,8 @@ export function PreRegistrationForm({
       nextFileErrors.idPhoto = "Please upload your formal 2x2 ID photo.";
     }
     if (!validIdFile) {
-      nextFileErrors.validId = "Please upload a clear copy of any valid government-issued ID.";
+      nextFileErrors.validId =
+        "Please upload a clear photo of the front of your valid government-issued ID.";
     }
     if (!signatureFile) {
       nextFileErrors.signature =
@@ -397,27 +432,29 @@ export function PreRegistrationForm({
           batch_id: values.batch_id,
           full_name: values.full_name.trim().toUpperCase(),
           date_of_birth: values.date_of_birth,
-          complete_address: values.complete_address,
+          complete_address: values.complete_address.trim().toUpperCase(),
           mobile_number: values.mobile_number,
-          course_degree: values.course_degree,
-          school_name: values.school_name,
+          course_degree: values.course_degree.trim().toUpperCase(),
+          school_name: values.school_name.trim().toUpperCase(),
           graduation_year: values.graduation_year,
           exam_attempt_status: values.exam_attempt_status,
           is_first_time_mnrc: values.is_first_time_mnrc,
           latin_honors_claim: values.latin_honors_claim,
           referral_source: values.referral_source,
-          referral_name: values.referral_name,
-          facebook_profile: values.facebook_profile,
-          facebook_link: values.facebook_link,
-          emergency_contact_name: values.emergency_contact_name,
+          referral_name: values.referral_name.trim().toUpperCase(),
+          facebook_profile: values.facebook_profile.trim().toUpperCase(),
+          facebook_link: values.facebook_link.trim(),
+          emergency_contact_name: values.emergency_contact_name.trim().toUpperCase(),
           emergency_contact_number: values.emergency_contact_number,
-          emergency_contact_relationship: values.emergency_contact_relationship,
+          emergency_contact_relationship: values.emergency_contact_relationship
+            .trim()
+            .toUpperCase(),
           review_phase: values.review_phase,
           preferred_payment_method: values.preferred_payment_method,
           initial_payment_amount_centavos: amountCentavos,
           initial_payment_reference:
-            values.preferred_payment_method !== "cash"
-              ? values.initial_payment_reference || undefined
+            values.preferred_payment_method !== "cash" && values.initial_payment_reference
+              ? values.initial_payment_reference.trim().toUpperCase()
               : undefined,
           terms_accepted: true,
           dpa_consent_accepted: true,
@@ -425,6 +462,7 @@ export function PreRegistrationForm({
         },
         idPhoto: idPhotoFile!,
         validId: validIdFile!,
+        validIdBack: validIdBackFile,
         signature: signatureFile!,
         paymentProof: values.preferred_payment_method !== "cash" ? paymentProofFile : null,
       });
@@ -447,6 +485,7 @@ export function PreRegistrationForm({
     reset(baseDefaults);
     setIdPhotoFile(null);
     setValidIdFile(null);
+    setValidIdBackFile(null);
     setSignatureFile(null);
     setPaymentProofFile(null);
     setFileErrors({});
@@ -603,7 +642,7 @@ export function PreRegistrationForm({
                     </strong>
                   </span>
                   <span className="text-xs text-navy-500">
-                    Reg. Fee{" "}
+                    Downpayment{" "}
                     <strong className="tnum font-semibold text-gold-600">
                       {formatCentavosToPHP(batch.min_downpayment_centavos)}
                     </strong>
@@ -620,58 +659,73 @@ export function PreRegistrationForm({
         {selectedBatch && (
           <div className="grid gap-5 rounded-2xl bg-mist-50 p-5 sm:grid-cols-2">
             <div className="flex flex-col justify-between gap-3">
-              <p className={LABEL_CLASS}>{getExamQuestion(selectedBatch.program)}</p>
-              <div className="grid grid-cols-2 gap-2.5">
-                {(
-                  [
-                    { value: "first_timer", label: "Yes" },
-                    { value: "repeater", label: "No" },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() =>
-                      setValue("exam_attempt_status", opt.value, { shouldValidate: true })
-                    }
-                    className={cn(
-                      "h-11 cursor-pointer rounded-xl border px-3 text-sm font-semibold transition duration-150",
-                      selectedAttempt === opt.value
-                        ? "border-navy-900 bg-navy-900 text-white"
-                        : "border-mist-200 bg-white text-navy-900 hover:border-gold-400",
-                    )}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+              <p className={LABEL_CLASS}>
+                {getExamQuestion(selectedBatch.program)}
+                <span className="ml-1 text-crimson-600">*</span>
+              </p>
+              <div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {(
+                    [
+                      { value: "first_timer", label: "Yes" },
+                      { value: "repeater", label: "No" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() =>
+                        setValue("exam_attempt_status", opt.value, { shouldValidate: true })
+                      }
+                      className={cn(
+                        "h-11 cursor-pointer rounded-xl border px-3 text-sm font-semibold transition duration-150",
+                        selectedAttempt === opt.value
+                          ? "border-navy-900 bg-navy-900 text-white"
+                          : "border-mist-200 bg-white text-navy-900 hover:border-gold-400",
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                {errors.exam_attempt_status && (
+                  <p className={ERROR_CLASS}>{errors.exam_attempt_status.message}</p>
+                )}
               </div>
             </div>
 
             <div className="flex flex-col justify-between gap-3">
-              <p className={LABEL_CLASS}>First time MNRC Reviewee?</p>
-              <div className="grid grid-cols-2 gap-2.5">
-                {(
-                  [
-                    { value: true, label: "Yes" },
-                    { value: false, label: "No" },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={String(opt.value)}
-                    type="button"
-                    onClick={() =>
-                      setValue("is_first_time_mnrc", opt.value, { shouldValidate: true })
-                    }
-                    className={cn(
-                      "h-11 cursor-pointer rounded-xl border px-3 text-sm font-semibold transition duration-150",
-                      isFirstTimeMnrc === opt.value
-                        ? "border-navy-900 bg-navy-900 text-white"
-                        : "border-mist-200 bg-white text-navy-900 hover:border-gold-400",
-                    )}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+              <p className={LABEL_CLASS}>
+                First time MNRC Reviewee?<span className="ml-1 text-crimson-600">*</span>
+              </p>
+              <div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {(
+                    [
+                      { value: true, label: "Yes" },
+                      { value: false, label: "No" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={String(opt.value)}
+                      type="button"
+                      onClick={() =>
+                        setValue("is_first_time_mnrc", opt.value, { shouldValidate: true })
+                      }
+                      className={cn(
+                        "h-11 cursor-pointer rounded-xl border px-3 text-sm font-semibold transition duration-150",
+                        isFirstTimeMnrc === opt.value
+                          ? "border-navy-900 bg-navy-900 text-white"
+                          : "border-mist-200 bg-white text-navy-900 hover:border-gold-400",
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                {errors.is_first_time_mnrc && (
+                  <p className={ERROR_CLASS}>{errors.is_first_time_mnrc.message}</p>
+                )}
               </div>
             </div>
           </div>
@@ -700,9 +754,7 @@ export function PreRegistrationForm({
               placeholder="DELA CRUZ, JUAN B."
               className={cn(INPUT_CLASS, "uppercase")}
               {...register("full_name", {
-                onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
-                  e.target.value = e.target.value.toUpperCase();
-                },
+                onChange: handleUppercaseChange,
               })}
             />
             <p className={HELPER_CLASS}>
@@ -766,8 +818,10 @@ export function PreRegistrationForm({
               id="complete_address"
               rows={2}
               placeholder="House/Unit No., Street, Barangay, City/Municipality, Province, Region"
-              className="mt-1.5 w-full rounded-xl border border-mist-200 bg-white px-3.5 py-2.5 text-base text-navy-900 placeholder:text-navy-500/60 transition duration-150 focus:border-gold-500 sm:text-[15px]"
-              {...register("complete_address")}
+              className="mt-1.5 w-full rounded-xl border border-mist-200 bg-white px-3.5 py-2.5 text-base uppercase text-navy-900 placeholder:normal-case placeholder:text-navy-500/60 transition duration-150 focus:border-gold-500 sm:text-[15px]"
+              {...register("complete_address", {
+                onChange: handleUppercaseChange,
+              })}
             />
             <p className={HELPER_CLASS}>Include Barangay, City/Municipality, and Region.</p>
             {errors.complete_address && (
@@ -791,8 +845,10 @@ export function PreRegistrationForm({
                 id="course_degree"
                 type="text"
                 placeholder="e.g. BS Nursing / BS Respiratory Therapy"
-                className={INPUT_CLASS}
-                {...register("course_degree")}
+                className={cn(INPUT_CLASS, "uppercase placeholder:normal-case")}
+                {...register("course_degree", {
+                  onChange: handleUppercaseChange,
+                })}
               />
               {errors.course_degree && (
                 <p className={ERROR_CLASS}>{errors.course_degree.message}</p>
@@ -826,8 +882,10 @@ export function PreRegistrationForm({
                 id="school_name"
                 type="text"
                 placeholder="e.g. Ateneo de Davao University, San Pedro College"
-                className={INPUT_CLASS}
-                {...register("school_name")}
+                className={cn(INPUT_CLASS, "uppercase placeholder:normal-case")}
+                {...register("school_name", {
+                  onChange: handleUppercaseChange,
+                })}
               />
               {errors.school_name && <p className={ERROR_CLASS}>{errors.school_name.message}</p>}
             </div>
@@ -917,8 +975,10 @@ export function PreRegistrationForm({
                 id="referral_name"
                 type="text"
                 placeholder="Full Name or N/A"
-                className={INPUT_CLASS}
-                {...register("referral_name")}
+                className={cn(INPUT_CLASS, "uppercase placeholder:normal-case")}
+                {...register("referral_name", {
+                  onChange: handleUppercaseChange,
+                })}
               />
               <p className={HELPER_CLASS}>
                 Write the referrer&apos;s name, or write N/A if not referred.
@@ -936,8 +996,10 @@ export function PreRegistrationForm({
                 id="facebook_profile"
                 type="text"
                 placeholder="Juan Dela Cruz"
-                className={INPUT_CLASS}
-                {...register("facebook_profile")}
+                className={cn(INPUT_CLASS, "uppercase placeholder:normal-case")}
+                {...register("facebook_profile", {
+                  onChange: handleUppercaseChange,
+                })}
               />
               {errors.facebook_profile && (
                 <p className={ERROR_CLASS}>{errors.facebook_profile.message}</p>
@@ -965,36 +1027,110 @@ export function PreRegistrationForm({
 
         {/* Sub-group 4: Identification Uploads */}
         <div className="mt-7 border-t border-navy-900/10 pt-6">
-          <h3 className="font-display text-base font-semibold text-navy-900">
-            Identity Documents
-          </h3>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h3 className="font-display text-base font-semibold text-navy-900">
+              Identity Documents
+            </h3>
+            <span className="text-xs text-navy-500">JPG, PNG, or WebP · Max 10 MB each</span>
+          </div>
 
-          <div className="mt-4 grid gap-x-5 gap-y-6 sm:grid-cols-2">
-            <ImageUploadField
-              label="Formal 2×2 ID Photo"
-              description="Attach a recent, clear formal 2×2 ID photo with a plain background."
-              file={idPhotoFile}
-              onChange={(f) => {
-                setIdPhotoFile(f);
-                setFileErrors((prev) => ({ ...prev, idPhoto: undefined }));
-              }}
-              error={fileErrors.idPhoto}
-              required
-            />
+          <div className="mt-4 divide-y divide-navy-900/10 rounded-2xl bg-mist-50">
+            {/* Document 1: Formal 2×2 ID Photo */}
+            <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+              <div className="min-w-0 sm:max-w-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <UserSquare2 className="h-4 w-4 shrink-0 text-gold-600" aria-hidden="true" />
+                  <p className="text-sm font-semibold text-navy-900">
+                    Formal 2×2 ID Photo<span className="ml-1 text-crimson-600">*</span>
+                  </p>
+                  {idPhotoFile && (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Attached
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-navy-500">
+                  Attach a recent, clear formal 2×2 ID photo with a plain background.
+                </p>
+              </div>
 
-            <ImageUploadField
-              label="Valid Government-Issued ID"
-              description={
-                "Please attach a clear and readable copy of any valid government-issued ID.\nThis will be used solely for registration and official record purposes."
-              }
-              file={validIdFile}
-              onChange={(f) => {
-                setValidIdFile(f);
-                setFileErrors((prev) => ({ ...prev, validId: undefined }));
-              }}
-              error={fileErrors.validId}
-              required
-            />
+              <div className="w-full shrink-0 sm:w-[296px]">
+                <ImageUploadField
+                  label="Formal 2×2 ID Photo"
+                  hideHeader
+                  previewAspect="square"
+                  icon={UserSquare2}
+                  actionLabel="Upload 2×2 Photo"
+                  actionHint="Plain background · Square"
+                  file={idPhotoFile}
+                  onChange={(f) => {
+                    setIdPhotoFile(f);
+                    setFileErrors((prev) => ({ ...prev, idPhoto: undefined }));
+                  }}
+                  error={fileErrors.idPhoto}
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Document 2: Valid Government-Issued ID (Front Required + Back Optional) */}
+            <div className="p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <IdCard className="h-4 w-4 shrink-0 text-gold-600" aria-hidden="true" />
+                  <p className="text-sm font-semibold text-navy-900">
+                    Valid Government-Issued ID<span className="ml-1 text-crimson-600">*</span>
+                  </p>
+                </div>
+                {validIdFile && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    {validIdBackFile ? "Front & Back attached" : "Front attached"}
+                  </span>
+                )}
+              </div>
+
+              <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-navy-500">
+                {"Please attach a clear and readable copy of any valid government-issued ID.\nThis will be used solely for registration and official record purposes."}
+              </p>
+
+              <div className="mt-4 grid gap-3.5 sm:grid-cols-2">
+                <ImageUploadField
+                  variant="slot"
+                  label="Front Side"
+                  badgeText="Required"
+                  previewAspect="landscape"
+                  icon={IdCard}
+                  actionLabel="Upload Front"
+                  actionHint="Photo & personal details"
+                  file={validIdFile}
+                  onChange={(f) => {
+                    setValidIdFile(f);
+                    setFileErrors((prev) => ({ ...prev, validId: undefined }));
+                  }}
+                  error={fileErrors.validId}
+                  required
+                />
+
+                <ImageUploadField
+                  variant="slot"
+                  label="Back Side"
+                  badgeText="Optional"
+                  previewAspect="landscape"
+                  icon={IdCard}
+                  actionLabel="Upload Back"
+                  actionHint="Skip if using a Passport"
+                  file={validIdBackFile}
+                  onChange={setValidIdBackFile}
+                />
+              </div>
+
+              <p className="mt-3 text-xs leading-relaxed text-navy-500">
+                Attach both front and back for two-sided IDs (National ID, Driver&apos;s License,
+                UMID, PRC). Skip Back if using a Passport.
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -1019,8 +1155,10 @@ export function PreRegistrationForm({
               id="emergency_contact_name"
               type="text"
               placeholder="Full Name"
-              className={INPUT_CLASS}
-              {...register("emergency_contact_name")}
+              className={cn(INPUT_CLASS, "uppercase placeholder:normal-case")}
+              {...register("emergency_contact_name", {
+                onChange: handleUppercaseChange,
+              })}
             />
             {errors.emergency_contact_name && (
               <p className={ERROR_CLASS}>{errors.emergency_contact_name.message}</p>
@@ -1052,8 +1190,10 @@ export function PreRegistrationForm({
               id="emergency_contact_relationship"
               type="text"
               placeholder="e.g. Mother, Father, Guardian"
-              className={INPUT_CLASS}
-              {...register("emergency_contact_relationship")}
+              className={cn(INPUT_CLASS, "uppercase placeholder:normal-case")}
+              {...register("emergency_contact_relationship", {
+                onChange: handleUppercaseChange,
+              })}
             />
             {errors.emergency_contact_relationship && (
               <p className={ERROR_CLASS}>{errors.emergency_contact_relationship.message}</p>
@@ -1079,17 +1219,23 @@ export function PreRegistrationForm({
           ))}
         </div>
 
-        <ImageUploadField
-          label="Handwritten Signature"
-          description="Please attach a clear photo or scanned copy of your handwritten signature on a white background."
-          file={signatureFile}
-          onChange={(f) => {
-            setSignatureFile(f);
-            setFileErrors((prev) => ({ ...prev, signature: undefined }));
-          }}
-          error={fileErrors.signature}
-          required
-        />
+        <div className="rounded-2xl bg-mist-50 p-4 sm:p-5">
+          <ImageUploadField
+            label="Handwritten Signature"
+            description="Please attach a clear photo or scanned copy of your handwritten signature on a white background."
+            icon={PenLine}
+            previewAspect="landscape"
+            actionLabel="Upload Handwritten Signature"
+            actionHint="Clear photo or scan on white paper · Max 10 MB"
+            file={signatureFile}
+            onChange={(f) => {
+              setSignatureFile(f);
+              setFileErrors((prev) => ({ ...prev, signature: undefined }));
+            }}
+            error={fileErrors.signature}
+            required
+          />
+        </div>
 
         <div>
           <label className="flex cursor-pointer items-start gap-3.5 rounded-2xl bg-mist-50 p-4">
@@ -1120,7 +1266,7 @@ export function PreRegistrationForm({
         {/* Official Fee Schedule & Discounts */}
         <div className="space-y-4 rounded-2xl bg-mist-50 p-5 text-[13px] leading-relaxed text-navy-500">
           <p className="font-semibold text-navy-900">
-            To secure your slot, please pay the Registration Fee of{" "}
+            To secure your slot, please pay the Downpayment of{" "}
             <span className="tnum text-gold-600">
               {formatCentavosToPHP(MNRC_PRICING_CENTAVOS.registrationFee)}
             </span>
@@ -1129,7 +1275,7 @@ export function PreRegistrationForm({
 
           <dl className="grid gap-3 sm:grid-cols-3">
             <div>
-              <dt className="text-xs text-navy-500">Registration Fee</dt>
+              <dt className="text-xs text-navy-500">Downpayment</dt>
               <dd className="tnum mt-0.5 text-base font-semibold text-gold-600">
                 {formatCentavosToPHP(MNRC_PRICING_CENTAVOS.registrationFee)}
               </dd>
@@ -1262,7 +1408,7 @@ export function PreRegistrationForm({
                 <li>
                   After completing this Pre-Registration Form, please proceed at{" "}
                   <strong className="text-navy-900">MNRC - Davao Main Office</strong> to pay
-                  your Registration Fee and complete the Pink Form.
+                  your Downpayment and complete the Pink Form.
                 </li>
               </ol>
             </div>
@@ -1350,7 +1496,7 @@ export function PreRegistrationForm({
           <div className="rounded-xl bg-mist-50 px-4 py-3.5 text-xs leading-relaxed text-navy-500">
             <strong className="text-navy-900">CASH / WALK-IN selected:</strong> If paying in
             CASH, please disregard the proof of payment upload and proceed to MNRC - Davao Main
-            Office to settle your Registration Fee and complete the Pink Form.
+            Office to settle your Downpayment and complete the Pink Form.
           </div>
         ) : (
           <div className="space-y-5">
@@ -1377,25 +1523,33 @@ export function PreRegistrationForm({
                   id="initial_payment_reference"
                   type="text"
                   placeholder="GCash / BDO / Security Bank Ref No."
-                  className={cn(INPUT_CLASS, "tnum")}
-                  {...register("initial_payment_reference")}
+                  className={cn(INPUT_CLASS, "tnum uppercase placeholder:normal-case")}
+                  {...register("initial_payment_reference", {
+                    onChange: handleUppercaseChange,
+                  })}
                 />
               </div>
             </div>
 
-            <ImageUploadField
-              label="Proof of Payment"
-              description={
-                "Kindly upload your GCash / Bank Transfer proof of payment below. Please also send a copy to our official Facebook Page (MNRC – Davao) for confirmation and validation.\nFile Name Format: Last Name, First Name · If paying in CASH, please disregard this step."
-              }
-              file={paymentProofFile}
-              onChange={(f) => {
-                setPaymentProofFile(f);
-                setFileErrors((prev) => ({ ...prev, paymentProof: undefined }));
-              }}
-              error={fileErrors.paymentProof}
-              required
-            />
+            <div className="rounded-2xl bg-mist-50 p-4 sm:p-5">
+              <ImageUploadField
+                label="Proof of Payment"
+                description={
+                  "Kindly upload your GCash / Bank Transfer proof of payment below. Please also send a copy to our official Facebook Page (MNRC – Davao) for confirmation and validation.\nFile Name Format: Last Name, First Name · If paying in CASH, please disregard this step."
+                }
+                icon={Receipt}
+                previewAspect="landscape"
+                actionLabel="Upload Proof of Payment"
+                actionHint="GCash, BDO, or Security Bank screenshot · Max 10 MB"
+                file={paymentProofFile}
+                onChange={(f) => {
+                  setPaymentProofFile(f);
+                  setFileErrors((prev) => ({ ...prev, paymentProof: undefined }));
+                }}
+                error={fileErrors.paymentProof}
+                required
+              />
+            </div>
           </div>
         )}
       </section>

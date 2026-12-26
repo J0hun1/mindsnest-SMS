@@ -236,7 +236,7 @@ def update_batch(
         raise AppError(
             status_code=status.HTTP_400_BAD_REQUEST,
             code="INVALID_DOWNPAYMENT",
-            message="Registration fee / minimum downpayment cannot exceed tuition.",
+            message="Minimum downpayment cannot exceed tuition.",
         )
     if max(next_cum, next_magna, next_summa) > next_tuition:
         raise AppError(

@@ -255,7 +255,7 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
                 htmlFor="batch-create-regfee"
                 className="block text-xs font-semibold text-navy-900"
               >
-                Registration Fee (PHP)
+                Downpayment (PHP)
               </label>
               <input
                 id="batch-create-regfee"
@@ -380,7 +380,7 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
                 htmlFor="batch-edit-regfee"
                 className="block text-xs font-semibold text-navy-900"
               >
-                Reg. Fee (PHP)
+                Downpayment (PHP)
               </label>
               <input
                 id="batch-edit-regfee"
@@ -485,7 +485,7 @@ export function BatchesTab({ isAdmin }: BatchesTabProps) {
                   <strong className="text-navy-900">
                     {formatCentavosToPHP(batch.tuition_centavos)}
                   </strong>{" "}
-                  · Reg.{" "}
+                  · Downpayment{" "}
                   <strong className="text-gold-600">
                     {formatCentavosToPHP(batch.min_downpayment_centavos)}
                   </strong>

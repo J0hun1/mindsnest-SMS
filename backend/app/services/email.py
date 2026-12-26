@@ -77,7 +77,7 @@ def render_outbox_email(job_type: str, payload: dict[str, Any]) -> tuple[str, st
   <p style="margin:4px 0 0;font-size:20px;font-weight:700;color:#0B1F33;">{safe_ref}</p>
 </div>
 <p style="margin:0 0 10px;font-size:14px;line-height:21px;color:#455C74;">
-  <strong>Step 3:</strong> To secure your slot, please pay the <strong>₱5,000.00</strong> Registration Fee
+  <strong>Step 3:</strong> To secure your slot, please pay the <strong>₱5,000.00</strong> Downpayment
   (deductible &amp; non-refundable) via our official channels (BDO: 006760007491, GCash: 09177018590,
   Security Bank: 0000019983809 — Nestor S. Arce Jr.) or at MNRC &ndash; Davao Main Office, then complete the Pink Form.
 </p>
@@ -88,7 +88,7 @@ def render_outbox_email(job_type: str, payload: dict[str, Any]) -> tuple[str, st
             f"Hi {student_name},\n\n"
             f"We have received your pre-registration for {batch_name}.\n"
             f"Reference Number: {ref_no}\n\n"
-            "Step 3: Pay the ₱5,000.00 Registration Fee (deductible & non-refundable) via BDO "
+            "Step 3: Pay the ₱5,000.00 Downpayment (deductible & non-refundable) via BDO "
             "(006760007491), GCash (09177018590), Security Bank (0000019983809) — Nestor S. Arce Jr., "
             "or at MNRC - Davao Main Office, then complete the Pink Form.\n"
         )

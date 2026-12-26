@@ -118,6 +118,7 @@ def create_student_enrollment(
     request: Request,
     id_photo: UploadFile | None = None,
     valid_id: UploadFile | None = None,
+    valid_id_back: UploadFile | None = None,
     signature: UploadFile | None = None,
     payment_proof: UploadFile | None = None,
 ) -> EnrollmentOut:
@@ -176,6 +177,7 @@ def create_student_enrollment(
     uploaded_keys: list[str] = []
     stored_id_photo: StoredImageResult | None = None
     stored_valid_id: StoredImageResult | None = None
+    stored_valid_id_back: StoredImageResult | None = None
     stored_signature: StoredImageResult | None = None
     stored_payment_proof: StoredImageResult | None = None
 
@@ -194,9 +196,18 @@ def create_student_enrollment(
                 valid_id,
                 category="valid_ids",
                 user_id=user.id,
-                field_label="Valid Government-Issued ID",
+                field_label="Valid Government-Issued ID (Front)",
             )
             uploaded_keys.append(stored_valid_id.storage_key)
+
+        if valid_id_back is not None and valid_id_back.filename:
+            stored_valid_id_back = storage_service.save_uploaded_image(
+                valid_id_back,
+                category="valid_ids",
+                user_id=user.id,
+                field_label="Valid Government-Issued ID (Back)",
+            )
+            uploaded_keys.append(stored_valid_id_back.storage_key)
 
         if signature is not None and signature.filename:
             stored_signature = storage_service.save_uploaded_image(
@@ -239,6 +250,9 @@ def create_student_enrollment(
                 emergency_contact_relationship=payload.emergency_contact_relationship,
                 id_photo_storage_key=stored_id_photo.storage_key if stored_id_photo else None,
                 valid_id_storage_key=stored_valid_id.storage_key if stored_valid_id else None,
+                valid_id_back_storage_key=(
+                    stored_valid_id_back.storage_key if stored_valid_id_back else None
+                ),
             )
             db.add(profile)
         else:
@@ -265,6 +279,8 @@ def create_student_enrollment(
                 profile.id_photo_storage_key = stored_id_photo.storage_key
             if stored_valid_id is not None:
                 profile.valid_id_storage_key = stored_valid_id.storage_key
+            if stored_valid_id_back is not None:
+                profile.valid_id_back_storage_key = stored_valid_id_back.storage_key
 
         # 5. Create enrollment (Latin Honors starts `pending` with `discount_centavos = 0`)
         base_tuition_centavos = _resolve_base_tuition_centavos(

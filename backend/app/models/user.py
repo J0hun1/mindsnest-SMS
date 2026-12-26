@@ -156,5 +156,6 @@ class StudentProfile(TimestampMixin, Base):
     emergency_contact_relationship: Mapped[str | None] = mapped_column(String(64), nullable=True)
     id_photo_storage_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     valid_id_storage_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    valid_id_back_storage_key: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     user: Mapped["User"] = relationship(back_populates="student_profile")

@@ -597,7 +597,7 @@ export function StudentDashboardPage() {
                       <strong className="tnum text-navy-900">
                         {formatCentavosToPHP(MNRC_PRICING_CENTAVOS.registrationFee)}
                       </strong>{" "}
-                      Registration Fee (deductible &amp; non-refundable) via our official
+                      Downpayment (deductible &amp; non-refundable) via our official
                       channels or at MNRC – Davao Main Office, then complete the Pink Form.
                     </p>
 
@@ -618,7 +618,7 @@ export function StudentDashboardPage() {
                         </button>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-navy-500">Registration Fee</span>
+                        <span className="text-navy-500">Downpayment</span>
                         <span className="tnum font-semibold text-gold-600">
                           {formatCentavosToPHP(activeEnrollment.batch.min_downpayment_centavos)}
                         </span>

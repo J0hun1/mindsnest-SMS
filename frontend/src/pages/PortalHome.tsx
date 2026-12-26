@@ -3,7 +3,6 @@ import { ArrowRight, Calendar, CheckCircle2, ClipboardList, LogIn } from "lucide
 
 import { PortalHeader } from "@/components/ui/PortalHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { StatusBadge, type BadgeTone } from "@/components/ui/StatusBadge";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useOpenBatches } from "@/features/batches/useOpenBatches";
 import { formatLongDate } from "@/lib/dates";
@@ -23,7 +22,7 @@ const HOW_IT_WORKS_STEPS = [
   },
   {
     icon: CheckCircle2,
-    title: "Pay ₱5,000 reg. fee",
+    title: "Pay ₱5,000 downpayment",
     detail: "Secure your slot via F2F, BDO, GCash, or Security Bank.",
   },
 ];
@@ -65,24 +64,26 @@ function SlotCapacityMeter({
   capacity: number;
 }) {
   const safeCapacity = Math.max(capacity, 1);
+  const clampedRemaining = Math.min(Math.max(remainingSlots, 0), safeCapacity);
   const clampedFilled = Math.min(Math.max(confirmedCount, 0), safeCapacity);
   const fillPercent = Math.round((clampedFilled / safeCapacity) * 100);
-  const isFull = remainingSlots <= 0;
+  const isFull = clampedRemaining <= 0;
 
-  const tone: { label: string; badge: BadgeTone; fillBar: string } = isFull
-    ? { label: "Batch Full", badge: "crimson", fillBar: "bg-crimson-600" }
+  const fillBar = isFull
+    ? "bg-crimson-600"
     : fillPercent >= 80
-      ? { label: "Almost Full", badge: "gold", fillBar: "bg-gold-500" }
+      ? "bg-gold-500"
       : fillPercent >= 50
-        ? { label: "Filling Fast", badge: "gold", fillBar: "bg-gold-400" }
-        : { label: "Slots Open", badge: "emerald", fillBar: "bg-emerald-600" };
+        ? "bg-gold-400"
+        : "bg-emerald-600";
 
-  // 20 proportional blocks = 10 seats per block on a 200-seat batch
+  // 20 proportional blocks; show at least 1 occupied block as soon as any seat is taken
   const totalBlocks = 20;
-  const openBlocks = isFull
-    ? 0
-    : Math.max(1, Math.round((remainingSlots / safeCapacity) * totalBlocks));
-  const filledBlocks = totalBlocks - openBlocks;
+  const filledBlocks = isFull
+    ? totalBlocks
+    : clampedFilled > 0
+      ? Math.max(1, Math.min(totalBlocks - 1, Math.round((clampedFilled / safeCapacity) * totalBlocks)))
+      : 0;
 
   return (
     <div className="mt-4">
@@ -90,8 +91,8 @@ function SlotCapacityMeter({
       <div
         className="grid grid-cols-20 gap-0.5 sm:gap-1"
         role="progressbar"
-        aria-label={`${remainingSlots} of ${safeCapacity} seats open`}
-        aria-valuenow={remainingSlots}
+        aria-label={`${clampedRemaining} of ${safeCapacity} slots available`}
+        aria-valuenow={clampedRemaining}
         aria-valuemin={0}
         aria-valuemax={safeCapacity}
       >
@@ -106,17 +107,23 @@ function SlotCapacityMeter({
                   ? isFull
                     ? "bg-crimson-600"
                     : "bg-navy-900/25"
-                  : tone.fillBar,
+                  : fillBar,
               )}
             />
           );
         })}
       </div>
 
-      <div className="mt-1.5 flex items-center justify-between text-[11px] text-navy-500">
-        <span className="tnum">0</span>
-        <StatusBadge tone={tone.badge} label={tone.label} className="px-2.5 py-0.5 text-[11px]" />
-        <span className="tnum">{safeCapacity} seats</span>
+      <div className="mt-2 flex items-center justify-between text-xs">
+        <span
+          className={cn(
+            "tnum font-semibold",
+            isFull ? "text-crimson-600" : fillPercent >= 80 ? "text-gold-600" : "text-navy-900",
+          )}
+        >
+          {isFull ? "Batch Full" : `${clampedRemaining} slots available`}
+        </span>
+        <span className="tnum text-[11px] text-navy-500">{safeCapacity} seats</span>
       </div>
     </div>
   );
@@ -260,7 +267,7 @@ export function PortalHome() {
                         </strong>
                       </span>
                       <span className="text-navy-500">
-                        Reg. Fee{" "}
+                        Downpayment{" "}
                         <strong className="tnum font-semibold text-gold-600">
                           {formatCentavosToPHP(batch.min_downpayment_centavos)}
                         </strong>

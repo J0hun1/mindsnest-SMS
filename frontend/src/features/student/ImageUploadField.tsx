@@ -1,11 +1,19 @@
 import { useEffect, useId, useState } from "react";
-import { ImagePlus, X } from "lucide-react";
+import { CheckCircle2, Upload, X, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 interface ImageUploadFieldProps {
   label: string;
-  description: string;
+  description?: string;
+  helperText?: string;
+  badgeText?: string;
+  actionLabel?: string;
+  actionHint?: string;
+  icon?: LucideIcon;
+  previewAspect?: "square" | "landscape";
+  variant?: "standalone" | "slot";
+  hideHeader?: boolean;
   file: File | null;
   onChange: (file: File | null) => void;
   error?: string;
@@ -18,6 +26,14 @@ const ACCEPTED_TYPES = "image/jpeg,image/png,image/webp";
 export function ImageUploadField({
   label,
   description,
+  helperText,
+  badgeText,
+  actionLabel = "Choose image",
+  actionHint = "JPG, PNG, or WebP · Max 10 MB",
+  icon: Icon = Upload,
+  previewAspect = "landscape",
+  variant = "standalone",
+  hideHeader = false,
   file,
   onChange,
   error,
@@ -26,6 +42,7 @@ export function ImageUploadField({
 }: ImageUploadFieldProps) {
   const inputId = useId();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
     if (!file) {
@@ -43,12 +60,70 @@ export function ImageUploadField({
     event.target.value = "";
   };
 
+  const handleDragOver = (event: React.DragEvent<HTMLLabelElement>) => {
+    if (disabled) return;
+    event.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (event: React.DragEvent<HTMLLabelElement>) => {
+    if (disabled) return;
+    event.preventDefault();
+    setIsDragging(false);
+    const dropped = event.dataTransfer.files?.[0] ?? null;
+    if (dropped) {
+      onChange(dropped);
+    }
+  };
+
+  const thumbClass =
+    previewAspect === "square"
+      ? "h-14 w-14 shrink-0 rounded-lg bg-mist-50 object-cover"
+      : "h-14 w-20 shrink-0 rounded-lg bg-mist-50 object-cover";
+
   return (
     <div className={cn("flex flex-col", disabled && "opacity-60")}>
-      <label htmlFor={inputId} className="block text-[13px] font-semibold text-navy-900">
-        {label}
-        {required && <span className="ml-1 text-crimson-600">*</span>}
-      </label>
+      {!hideHeader &&
+        (variant === "slot" ? (
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={inputId} className="text-xs font-semibold text-navy-900">
+              {label}
+              {required && <span className="ml-0.5 text-crimson-600">*</span>}
+            </label>
+            {file ? (
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Attached
+              </span>
+            ) : badgeText ? (
+              <span className="text-[11px] font-medium text-navy-500">{badgeText}</span>
+            ) : null}
+          </div>
+        ) : (
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor={inputId} className="text-sm font-semibold text-navy-900">
+                {label}
+                {required && <span className="ml-1 text-crimson-600">*</span>}
+              </label>
+              {file && (
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Attached
+                </span>
+              )}
+            </div>
+            {description && (
+              <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-navy-500">
+                {description}
+              </p>
+            )}
+          </div>
+        ))}
 
       <input
         id={inputId}
@@ -60,29 +135,31 @@ export function ImageUploadField({
       />
 
       {file && previewUrl ? (
-        <div className="mt-2 flex h-28 items-center gap-3.5 rounded-xl border border-navy-900/15 bg-mist-50 px-3.5">
-          <img
-            src={previewUrl}
-            alt={label}
-            className="h-16 w-16 shrink-0 rounded-lg border border-navy-900/10 bg-white object-cover"
-          />
+        <div
+          className={cn(
+            "flex min-h-[84px] items-center gap-3 rounded-xl border border-emerald-600/30 bg-white px-3.5 py-3 transition duration-150",
+            !hideHeader && "mt-2",
+          )}
+        >
+          <img src={previewUrl} alt={label} className={thumbClass} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-semibold text-navy-900">{file.name}</p>
             <p className="tnum mt-0.5 text-[11px] text-navy-500">
-              {(file.size / 1024).toFixed(0)} KB · Ready to upload
+              {(file.size / 1024).toFixed(0)} KB ·{" "}
+              <span className="font-medium text-emerald-600">Ready</span>
             </p>
             <label
               htmlFor={inputId}
-              className="mt-1.5 inline-block cursor-pointer text-xs font-semibold text-gold-600 hover:underline"
+              className="mt-1 inline-flex min-h-7 cursor-pointer items-center text-xs font-semibold text-gold-600 hover:underline"
             >
-              Replace image
+              Replace
             </label>
           </div>
           <button
             type="button"
             onClick={() => onChange(null)}
             aria-label={`Remove ${label}`}
-            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-navy-500 transition duration-150 hover:bg-mist-200 hover:text-navy-900"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-navy-500 transition duration-150 hover:bg-mist-100 hover:text-navy-900"
           >
             <X className="h-4 w-4" />
           </button>
@@ -90,26 +167,47 @@ export function ImageUploadField({
       ) : (
         <label
           htmlFor={inputId}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
           className={cn(
-            "mt-2 flex h-28 flex-col items-center justify-center rounded-xl border border-dashed px-4 text-center transition duration-150",
+            "group flex min-h-[84px] items-center gap-3.5 rounded-xl border border-dashed px-4 py-3.5 text-left transition duration-150",
+            !hideHeader && "mt-2",
             disabled
               ? "cursor-not-allowed border-mist-200 bg-mist-50"
               : error
-                ? "cursor-pointer border-crimson-600/50 bg-crimson-100/30 hover:border-crimson-600"
-                : "cursor-pointer border-navy-900/20 bg-mist-50/70 hover:border-gold-500 hover:bg-gold-100/25",
+                ? "cursor-pointer border-crimson-600/50 bg-crimson-100/25 hover:border-crimson-600"
+                : isDragging
+                  ? "cursor-pointer border-gold-500 bg-gold-100/35"
+                  : "cursor-pointer border-navy-900/20 bg-white hover:border-gold-500 hover:bg-gold-100/20",
           )}
         >
-          <ImagePlus className="h-5 w-5 text-gold-500" aria-hidden="true" />
-          <span className="mt-2 text-xs font-semibold text-navy-900">
-            Choose image (JPG, PNG, or WebP)
+          <span
+            className={cn(
+              "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition duration-150",
+              error
+                ? "bg-crimson-100 text-crimson-600"
+                : "bg-mist-50 text-gold-600 group-hover:bg-gold-100",
+            )}
+          >
+            <Icon className="h-5 w-5" aria-hidden="true" />
           </span>
-          <span className="mt-0.5 text-[11px] text-navy-500">Maximum size 10 MB</span>
+          <div className="min-w-0 flex-1">
+            <span className="block text-[13px] font-semibold leading-snug text-navy-900">
+              {actionLabel}
+            </span>
+            <span className="mt-0.5 block text-xs leading-snug text-navy-500">
+              {actionHint}
+            </span>
+          </div>
         </label>
       )}
 
-      <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-navy-500">
-        {description}
-      </p>
+      {helperText && (
+        <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-navy-500">
+          {helperText}
+        </p>
+      )}
 
       {error && <p className="mt-1.5 text-xs font-medium text-crimson-600">{error}</p>}
     </div>

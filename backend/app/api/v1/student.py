@@ -41,6 +41,7 @@ async def submit_preregistration(
     content_type = request.headers.get("content-type", "").lower()
     id_photo: StarletteUploadFile | None = None
     valid_id: StarletteUploadFile | None = None
+    valid_id_back: StarletteUploadFile | None = None
     signature: StarletteUploadFile | None = None
     payment_proof: StarletteUploadFile | None = None
 
@@ -55,6 +56,7 @@ async def submit_preregistration(
             payload = PreRegistrationCreate.model_validate_json(raw_payload)
             id_photo = _extract_upload(form.get("id_photo"))
             valid_id = _extract_upload(form.get("valid_id"))
+            valid_id_back = _extract_upload(form.get("valid_id_back"))
             signature = _extract_upload(form.get("signature"))
             payment_proof = _extract_upload(form.get("payment_proof"))
         else:
@@ -71,6 +73,7 @@ async def submit_preregistration(
         request=request,
         id_photo=id_photo,
         valid_id=valid_id,
+        valid_id_back=valid_id_back,
         signature=signature,
         payment_proof=payment_proof,
     )

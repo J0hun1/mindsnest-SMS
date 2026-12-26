@@ -41,7 +41,7 @@ ManualPaymentChannel = Literal[
     "manual_security_bank",
     "manual_bank_transfer",
 ]
-DocumentKind = Literal["id_photo", "valid_id", "signature"]
+DocumentKind = Literal["id_photo", "valid_id", "valid_id_back", "signature"]
 AdminRole = Literal["staff", "admin"]
 AnnouncementCategory = Literal["schedule", "announcement", "reminder"]
 AccessTargetStatus = Literal["active", "suspended", "revoked", "completed"]
@@ -100,10 +100,14 @@ class AdminEnrollmentQueueItemOut(BaseModel):
     email: str
     mobile_number: str | None
     school_name: str | None
+    course_degree: str | None
+    graduation_year: int | None
     program: ProgramCode
     batch_id: UUID
     batch_code: str
     batch_name: str
+    exam_attempt_status: ExamAttemptStatus
+    is_first_time_mnrc: bool
     review_phase: ReviewPhase
     preferred_payment_method: PreferredPaymentMethod
     status: EnrollmentStatus
@@ -117,8 +121,18 @@ class AdminEnrollmentQueueItemOut(BaseModel):
     balance_centavos: int
     latest_payment_id: UUID | None
     latest_payment_status: PaymentItemStatus | None
+    latest_payment_reference: str | None
+    latest_payment_channel: PaymentChannel | None
+    latest_payment_amount_centavos: int | None
+    latest_payment_date: datetime | None
+    verified_payment_count: int
+    pending_payment_count: int
     has_pending_receipt: bool
     receipt_duplicate_warning: bool
+    has_id_photo: bool
+    has_valid_id: bool
+    has_valid_id_back: bool
+    has_signature: bool
     created_at: datetime
     approved_at: datetime | None
 
@@ -142,6 +156,7 @@ class AdminStudentProfileDetailOut(BaseModel):
     emergency_contact_relationship: str | None
     has_id_photo: bool
     has_valid_id: bool
+    has_valid_id_back: bool
 
 
 class AdminPaymentOut(BaseModel):
@@ -419,7 +434,7 @@ class BatchCreateRequest(BaseModel):
         if self.end_date < self.start_date:
             raise ValueError("End date must be on or after start date.")
         if self.min_downpayment_centavos > self.tuition_centavos:
-            raise ValueError("Registration fee / minimum downpayment cannot exceed tuition.")
+            raise ValueError("Minimum downpayment cannot exceed tuition.")
         for label, amount in (
             ("Cum Laude discount", self.cum_laude_discount_centavos),
             ("Magna Cum Laude discount", self.magna_cum_laude_discount_centavos),
